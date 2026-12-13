@@ -1,7 +1,7 @@
 // Offline support. Bump CACHE when you want phones to drop old files immediately.
 // Strategy: serve from cache instantly, refresh the cache in the background,
 // so a push to GitHub shows up the next time you open the app (or the time after).
-const CACHE = 'shiftswole-v8-7';
+const CACHE = 'shiftswole-v8-8';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'schedule-data.js', 'schedule-engine.js',
   'exercise-database.js', 'equipment-profiles.js', 'coach-engine.js', 'nutrition-engine.js', 'animations.js',

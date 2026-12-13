@@ -220,7 +220,9 @@
           (ex.knee >= 2 ? '<div class="hint">Knee load: moderate. Stop if it gets sore.</div>' : '') + work + '</div>' : '') + '</div>';
     }).join('');
     el.innerHTML = head + cards + '<div class="grid"><div class="row wide"><button class="danger" data-act="discard">Discard</button><button data-act="finish">Finish session</button></div></div>';
+    if (scrollEx) { scrollEx = false; const cards = el.querySelectorAll('.ex-card'), c = cards[openEx]; if (c) window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 60)); }
   }
+  let scrollEx = false;
   let restEnd = 0, restTimer;
   function startRest(sec) {
     restEnd = Date.now() + sec * 1000; clearInterval(restTimer);
@@ -457,8 +459,8 @@
         SS.setOverrides(S.overrides); modeOverride = null; save(); closeModal(); render(); break;
       }
       case 'clearov': if (confirm('Clear every manual schedule change?')) { S.overrides = {}; SS.setOverrides({}); save(); render(); } break;
-      case 'exopen': openEx = (openEx === i ? -1 : i); render(); break;
-      case 'exdone': { const e = d.ex[i]; e.verdict = SS.verdict(e.name, { sets: e.sets.filter(x => +x.reps > 0).map(x => ({ reps: +x.reps, rir: x.rir === '' ? null : +x.rir })) }, d.mode); } d.ex[i].done = true; openEx = d.ex.findIndex(e => !e.done); save(); startRest(75); render(); break;
+      case 'exopen': openEx = (openEx === i ? -1 : i); scrollEx = openEx >= 0; render(); break;
+      case 'exdone': { const e = d.ex[i]; e.verdict = SS.verdict(e.name, { sets: e.sets.filter(x => +x.reps > 0).map(x => ({ reps: +x.reps, rir: x.rir === '' ? null : +x.rir })) }, d.mode); } d.ex[i].done = true; openEx = d.ex.findIndex(e => !e.done); save(); startRest(75); scrollEx = openEx >= 0; render(); break;
       case 'step': { const e = d.ex[i]; e.setting = SS.stepSetting(e.setting, +el.dataset.d); save(); render(); break; }
       case 'setup': {
         const name = d.ex[i].name, cur = getSetup(name);
