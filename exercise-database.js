@@ -24,7 +24,8 @@ SS.EXERCISES = {
   'Standing Hip Extension': { group: 'legs',      kind: 'isolation', range: [12, 15], knee: 1, setup: { seat: '', pulley: '' }, tips: 'Squeeze the glute, keep the hips square' },
   'Leg Extension':          { group: 'legs',      kind: 'isolation', range: [12, 15], knee: 2, setup: { seat: '', pulley: '' }, tips: 'Light, slow, controlled' },
   'Calf Raise':             { group: 'legs',      kind: 'isolation', range: [15, 20], knee: 1, setup: { seat: '', pulley: '' }, tips: 'Full stretch, pause at the top' },
-  'Squat':                  { group: 'legs',      kind: 'compound',  range: [8, 12],  knee: 3, setup: { seat: '', pulley: '' }, tips: 'Box squat to a bench.' }
+  'Squat':                  { group: 'legs',      kind: 'compound',  range: [8, 12],  knee: 3, setup: { seat: '', pulley: '' }, tips: 'Slow and controlled. Stop before your knees pass 90 degrees.' },
+  'Stiff Leg Dead Lift':    { group: 'legs',      kind: 'compound',  range: [8, 12],  knee: 1, setup: { seat: '', pulley: '' }, tips: 'Flat back, hinge at the hips, light weight' }
 };
 
 // Two full-body days that alternate (A B A, then B A B). Arms, shoulders and back get hit every session.
@@ -45,6 +46,14 @@ SS.TEMPLATES = {
       { name: 'Seated Row', sets: 3 }, { name: 'Incline Bench Press', sets: 3 }, { name: 'Lateral Raise', sets: 3 },
       { name: 'Reverse Fly', sets: 3 }, { name: 'Hammer Curl', sets: 3 }, { name: 'Triceps Extension', sets: 3 },
       { name: 'Leg Extension', sets: 2 }, { name: 'Bird Dog', sets: 2 }
+    ]
+  },
+  // Leg day on the Xceed. Comes up every third session (A, B, C, A, B, C).
+  C: {
+    label: 'Workout C: Legs', min: ['Squat', 'Stiff Leg Dead Lift', 'Leg Extension'],
+    exercises: [
+      { name: 'Squat', sets: 4 }, { name: 'Stiff Leg Dead Lift', sets: 3 }, { name: 'Leg Extension', sets: 3 },
+      { name: 'Standing Hip Extension', sets: 3 }, { name: 'Calf Raise', sets: 3 }, { name: 'Bird Dog', sets: 2 }
     ]
   }
 };
@@ -91,9 +100,18 @@ SS.HOWTO = {
   'Ab Crunch': { manual: false, page: 49, gear: 'The manual shows the seated resisted crunch with the ab harness on the center cross bar, standard position, seat at its lowest (page 49).',
     steps: ['Clip the harness to the D-rings and cross your arms over your chest holding the handles.', 'Brace your abs, then curl your ribs toward your pelvis.', 'Go as far as you can without lifting your hips, then reverse slowly.'],
     keys: ['Exhale on the way up. Do not pull on your neck or lift your chin.'] },
-  'Standing Hip Extension': { manual: false, page: 51, gear: 'See page 51 of the manual for the standing hip extension (knee bent) setup.',
-    steps: ['Stand tall holding the frame for balance.', 'Squeeze the glute and move your leg back, keeping your hips square.', 'Return slowly.'],
-    keys: ['Do not arch your lower back to get more range.'] },
+  'Standing Hip Extension': { manual: true, page: 51, gear: 'Remove the seat and leg extension. Hand grip around the arch of your foot, on the squat pulley frame. Stand facing the machine and hold the seat back pad for balance.',
+    steps: ['Secure the hand grip around the arch of one foot, knee bent about 90 degrees.', 'Hold the seat back pad for balance. Chest lifted, abs tight, a slight arch in your lower back.', 'Tighten your glute and move the whole leg backward, keeping the same knee bend.', 'Go as far as you can without any movement at the waist, then return slowly.', 'Finish all reps on one leg, then switch.'],
+    keys: ['All the motion is at the hip, not the waist or lower back.', 'Reps count per leg.'] },
+  'Squat': { manual: true, page: 50, gear: 'Remove the seat and leg extension. Squat bar with squat straps on the squat pulley frame. Stand on the platform, feet about shoulder width apart.',
+    steps: ['Squat down, place the bar across your shoulders, and adjust the strap so there is resistance at the start.', 'Keep your chest lifted, abs tight, and a very slight arch in your lower back.', 'Rise slowly to standing, keeping your knees slightly bent at the top.', 'Lower slowly back to the start.'],
+    keys: ['Do not bend at the waist or lower back.', 'Keep your knees pointing straight ahead and do not let them pass 90 degrees.', 'Never step off the platform while under resistance.'] },
+  'Stiff Leg Dead Lift': { manual: true, page: 53, gear: 'Remove the seat and leg extension. Squat bar on the squat pulley frame. Stand on the platform, palms facing down.',
+    steps: ['Stand with your legs very slightly bent and the bar in front of your thighs.', 'Keep your chest lifted, abs tight, and a slight arch in your lower back.', 'Bend forward at the hips, not the waist, until your torso is about 90 degrees to your legs.', 'Push your hips forward and slowly raise your trunk to standing, tightening your glutes at the top.', 'Lower slowly back to the start.'],
+    keys: ['Keep your back flat. Do not arch or round it.', 'Use light weight. The manual says so for this lift.', 'Keep your knees slightly bent and your head up.'] },
+  'Calf Raise': { manual: true, page: 55, gear: 'Remove the seat and leg extension. Hand grips on the squat pulley frame. Stand facing the machine with your toes on the platform and your heels hanging over the edge.',
+    steps: ['Hold the grips in both hands. They give resistance and help your balance.', 'Lift your chest, tighten your abs, keep a slight arch in your lower back.', 'Press the balls of your feet into the platform and raise your heels slowly.', 'Lower slowly to a full stretch.'],
+    keys: ['Keep the balls of your feet on the platform the whole time.', 'Hips and knees stay still. Only your ankles move.'] },
   'Leg Extension': { manual: true, page: 50, gear: 'Adjust the seat height. Leg extension attachment on the squat pulley frame. Sit facing outward.',
     steps: ['Sit with your knees near the pivot point and the pads on your shins.', 'Set your thighs hip width apart with kneecaps facing forward. Hold the sides of the seat.', 'Straighten your legs slowly until fully straight, kneecaps pointing up.', 'Lower slowly, keeping tension in the quads.'],
     keys: ['No kicking. Keep your knees from rotating out.', 'Light and slow.'] },
@@ -116,6 +134,13 @@ SS.HOWTO = {
   add('Cable Crunch (Gym)', 'core', 'isolation', 'stack', 'Curl the ribs to the pelvis, no neck pulling', { range: [15, 20] });
   add('Cable Glute Kickback (Gym)', 'legs', 'isolation', 'stack', 'Squeeze the glute, keep the hips square', { knee: 1, start: 20 });
   add('Leg Extension Machine (Gym)', 'legs', 'isolation', 'stack', 'Light, slow, controlled', { knee: 2 });
+  add('Leg Press (Gym)', 'legs', 'compound', 'stack', 'Feet shoulder width, stop before your knees pass 90 degrees, do not lock out', { knee: 2, start: 90 });
+  add('Leg Curl (Gym)', 'legs', 'isolation', 'stack', 'Slow and controlled, squeeze the hamstrings', { start: 40 });
+  add('Calf Raise Machine (Gym)', 'legs', 'isolation', 'stack', 'Full stretch, pause at the top', { range: [15, 20], start: 60 });
+  add('Goblet Squat', 'legs', 'compound', 'one', 'Hold the dumbbell at your chest, chest up, stop before your knees pass 90 degrees', { knee: 2, start: 30 });
+  add('Dumbbell Romanian Deadlift', 'legs', 'compound', 'db', 'Flat back, hinge at the hips, feel the hamstrings stretch', { knee: 1, start: 25 });
+  add('Dumbbell Calf Raise', 'legs', 'isolation', 'db', 'Full stretch, pause at the top', { range: [15, 20], start: 25 });
+  add('Dumbbell Split Squat', 'legs', 'compound', 'db', 'Torso upright, back knee toward the floor, reps count per leg', { knee: 2, start: 15 });
   add('Dumbbell Bench Press', 'chest', 'compound', 'db', 'Shoulder blades pinned, press up and slightly back');
   add('Incline Dumbbell Press', 'chest', 'compound', 'db', 'Bench at about 30 degrees, shoulder blades pinned');
   add('Dumbbell Shoulder Press', 'shoulders', 'compound', 'db', 'Core tight, do not flare the ribs');
@@ -138,8 +163,8 @@ SS.HOWTO = {
   };
   SS.PROFILE_MAP = {
     xceed: {},
-    gym: { 'Lat Pulldown': 'Lat Pulldown (Gym)', 'Seated Row': 'Seated Cable Row (Gym)', 'Bench Press': 'Dumbbell Bench Press', 'Incline Bench Press': 'Incline Dumbbell Press', 'Chest Fly': 'Cable Chest Fly (Gym)', 'Seated Shoulder Press': 'Dumbbell Shoulder Press', 'Lateral Raise': 'Cable Lateral Raise (Gym)', 'Reverse Fly': 'Reverse Pec Deck (Gym)', 'Bicep Curl': 'Dumbbell Curl', 'Hammer Curl': 'Dumbbell Hammer Curl', 'Triceps Pushdown': 'Cable Pushdown (Gym)', 'Triceps Extension': 'Cable Overhead Extension (Gym)', 'Ab Crunch': 'Cable Crunch (Gym)', 'Standing Hip Extension': 'Cable Glute Kickback (Gym)', 'Leg Extension': 'Leg Extension Machine (Gym)' },
-    dumbbells: { 'Lat Pulldown': 'One-Arm Dumbbell Row', 'Seated Row': 'Bent-Over Dumbbell Row', 'Bench Press': 'Dumbbell Bench Press', 'Incline Bench Press': 'Incline Dumbbell Press', 'Chest Fly': 'Dumbbell Fly', 'Seated Shoulder Press': 'Dumbbell Shoulder Press', 'Lateral Raise': 'Dumbbell Lateral Raise', 'Reverse Fly': 'Bent-Over Dumbbell Reverse Fly', 'Bicep Curl': 'Dumbbell Curl', 'Hammer Curl': 'Dumbbell Hammer Curl', 'Triceps Pushdown': 'Dumbbell Kickback', 'Triceps Extension': 'Overhead Dumbbell Extension', 'Ab Crunch': 'Bodyweight Crunch', 'Standing Hip Extension': 'Glute Bridge', 'Leg Extension': 'Glute Bridge' }
+    gym: { 'Lat Pulldown': 'Lat Pulldown (Gym)', 'Seated Row': 'Seated Cable Row (Gym)', 'Bench Press': 'Dumbbell Bench Press', 'Incline Bench Press': 'Incline Dumbbell Press', 'Chest Fly': 'Cable Chest Fly (Gym)', 'Seated Shoulder Press': 'Dumbbell Shoulder Press', 'Lateral Raise': 'Cable Lateral Raise (Gym)', 'Reverse Fly': 'Reverse Pec Deck (Gym)', 'Bicep Curl': 'Dumbbell Curl', 'Hammer Curl': 'Dumbbell Hammer Curl', 'Triceps Pushdown': 'Cable Pushdown (Gym)', 'Triceps Extension': 'Cable Overhead Extension (Gym)', 'Ab Crunch': 'Cable Crunch (Gym)', 'Standing Hip Extension': 'Cable Glute Kickback (Gym)', 'Leg Extension': 'Leg Extension Machine (Gym)', 'Squat': 'Leg Press (Gym)', 'Stiff Leg Dead Lift': 'Leg Curl (Gym)', 'Calf Raise': 'Calf Raise Machine (Gym)' },
+    dumbbells: { 'Lat Pulldown': 'One-Arm Dumbbell Row', 'Seated Row': 'Bent-Over Dumbbell Row', 'Bench Press': 'Dumbbell Bench Press', 'Incline Bench Press': 'Incline Dumbbell Press', 'Chest Fly': 'Dumbbell Fly', 'Seated Shoulder Press': 'Dumbbell Shoulder Press', 'Lateral Raise': 'Dumbbell Lateral Raise', 'Reverse Fly': 'Bent-Over Dumbbell Reverse Fly', 'Bicep Curl': 'Dumbbell Curl', 'Hammer Curl': 'Dumbbell Hammer Curl', 'Triceps Pushdown': 'Dumbbell Kickback', 'Triceps Extension': 'Overhead Dumbbell Extension', 'Ab Crunch': 'Bodyweight Crunch', 'Standing Hip Extension': 'Glute Bridge', 'Leg Extension': 'Dumbbell Split Squat', 'Squat': 'Goblet Squat', 'Stiff Leg Dead Lift': 'Dumbbell Romanian Deadlift', 'Calf Raise': 'Dumbbell Calf Raise' }
   };
   SS.profile = 'xceed';
   SS.mapName = n => (SS.PROFILE_MAP[SS.profile] || {})[n] || n;
@@ -171,6 +196,13 @@ SS.HOWTO = {
     'Dumbbell Kickback': how('Bench and a dumbbell.', ['Hinge forward, upper arm along your side.', 'Straighten the elbow fully.', 'Return slowly.'], ['Upper arm stays still.']),
     'Overhead Dumbbell Extension': how('One dumbbell, held in both hands.', ['Hold it overhead, then lower it behind your head with elbows forward.', 'Straighten your arms back up.'], ['Elbows do not flare.']),
     'Bodyweight Crunch': how('Floor or a mat.', ['Lie on your back, knees bent.', 'Exhale and curl your ribs toward your pelvis.', 'Lower slowly.'], ['Do not pull on your neck.']),
+    'Leg Press (Gym)': how('Leg press machine. Set the seat so your knees are bent about 90 degrees at the start, feet shoulder width on the platform.', ['Sit back, hold the handles, feet flat.', 'Press the platform away without locking your knees.', 'Lower slowly until your knees are at about 90 degrees.'], ['Do not let your hips lift off the seat.', 'Never lock out your knees.']),
+    'Leg Curl (Gym)': how('Seated or lying leg curl machine. Line your knees up with the pivot and set the pad on your lower calves.', ['Hold the handles and keep your hips down.', 'Curl your heels toward your glutes.', 'Return slowly.'], ['No jerking. Squeeze at the end.']),
+    'Calf Raise Machine (Gym)': how('Standing or seated calf raise machine. Balls of your feet on the platform, heels hanging off.', ['Lower your heels for a full stretch.', 'Press up onto the balls of your feet.', 'Pause, then lower slowly.'], ['Only your ankles move.']),
+    'Goblet Squat': how('One dumbbell held at your chest with both hands.', ['Feet a little wider than shoulders, chest up.', 'Squat down until your thighs are about parallel, no lower than 90 degrees at the knee.', 'Drive up through your heels.'], ['Keep the dumbbell close to your chest.', 'Knees track over your toes.']),
+    'Dumbbell Romanian Deadlift': how('Dumbbells held in front of your thighs.', ['Soft knees, flat back.', 'Push your hips back and slide the dumbbells down your legs.', 'Stop when you feel a hamstring stretch, then squeeze your glutes to stand.'], ['Do not round your back.']),
+    'Dumbbell Calf Raise': how('Dumbbells at your sides. Stand on the edge of a step or a plate if you can.', ['Lower your heels for a full stretch.', 'Rise up onto the balls of your feet.', 'Pause, then lower slowly.'], ['Hold something for balance.']),
+    'Dumbbell Split Squat': how('Dumbbells at your sides and a split stance, one foot well in front of the other.', ['Torso upright, front foot flat.', 'Lower straight down until your back knee almost touches the floor.', 'Drive through the front heel to stand. Finish all reps, then switch legs.'], ['Reps count per leg.', 'Keep your front knee over your ankle.']),
     'Glute Bridge': how('Floor or a mat.', ['Lie on your back, knees bent, feet flat.', 'Drive through your heels and lift your hips.', 'Squeeze at the top, then lower slowly.'], ['Do not arch your lower back.'])
   });
 })();

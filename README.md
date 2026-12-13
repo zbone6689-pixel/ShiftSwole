@@ -49,3 +49,6 @@ Serve the folder as static files (GitHub Pages works). After you push changes, o
 
 ## Lift time slot
 Home shows a suggested lift window for the day (for example, 9:30 AM to 10:30 AM on Eves, after work on Days, and a short window on weekend Mids). It follows your shift block, the days off between blocks, and the length of the planned session. Rest days say so.
+
+## Leg day (Workout C)
+Sessions rotate A, B, C, so a leg day comes up every third session. On the Xceed it is Squat 4, Stiff Leg Dead Lift 3, Leg Extension 3, Standing Hip Extension 3, Calf Raise 3, Bird Dog 2 (about 45 minutes). The how-tos for these lifts come from the Xceed owner's manual (pages 50, 51, 53 and 55). Gym and dumbbell setups get equivalent lifts. Quick Pump is squat, stiff leg dead lift and leg extension.

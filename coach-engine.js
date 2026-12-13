@@ -3,7 +3,7 @@
 //   Session modes (hardest to easiest): PUSH > HOLD > MIN > REST
 //   PUSH = try to add reps or resistance.  HOLD = same settings, stop 2-3 reps short.
 //   MIN  = three key lifts, two sets, about 15-20 minutes.  REST = recover (walk or easy bike).
-// Pure functions only. Sessions are { date:'YYYY-MM-DD', mode, workout:'A'|'B', kneeAfter, exercises:[{name, setting, sets:[{reps, rir}]}] }.
+// Pure functions only. Sessions are { date:'YYYY-MM-DD', mode, workout:'A'|'B'|'C', kneeAfter, exercises:[{name, setting, sets:[{reps, rir}]}] }.
 window.SS = window.SS || {};
 (function (SS) {
   const LEVELS = ['REST', 'MIN', 'HOLD', 'PUSH'];
@@ -83,18 +83,18 @@ window.SS = window.SS || {};
   SS.planSession = (mode, sessions, kneeLimit) => {
     if (mode === 'REST') return null;
     const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
-    const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'B';
-    const workout = lastW === 'A' ? 'B' : 'A', t = SS.TEMPLATES[workout];
+    const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'C';
+    const workout = { A: 'B', B: 'C', C: 'A' }[lastW] || 'A', t = SS.TEMPLATES[workout], legDay = workout === 'C';
     const P = SS.priority, D = SS.DEFAULT_PRIORITY, g = n => SS.EXERCISES[n].group;
-    const adj = e => { if (P.length >= 6) return e.sets; const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
+    const adj = e => { if (legDay || P.length >= 6) return e.sets; const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
     let base = t.exercises.map(e => ({ name: e.name, sets: adj(e) }));
-    if (P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
+    if (!legDay && P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
       let at = -1; base.forEach((e, i) => { if (g(e.name) === 'chest') at = i; }); base.splice(at + 1, 0, { name: 'Chest Fly', sets: 2 });
     }
     const same = P.length === D.length && P.every(x => D.indexOf(x) >= 0);
     // custom goals: lifts in priority groups come first (the default plan keeps its tuned order)
-    if (!same) base = base.filter(e => P.indexOf(g(e.name)) >= 0).concat(base.filter(e => P.indexOf(g(e.name)) < 0));
-    const minNames = same ? t.min : base.filter(e => P.indexOf(g(e.name)) >= 0 && !SS.EXERCISES[e.name].bodyweight).slice(0, 3).map(e => e.name);
+    if (!same && !legDay) base = base.filter(e => P.indexOf(g(e.name)) >= 0).concat(base.filter(e => P.indexOf(g(e.name)) < 0));
+    const minNames = same || legDay ? t.min : base.filter(e => P.indexOf(g(e.name)) >= 0 && !SS.EXERCISES[e.name].bodyweight).slice(0, 3).map(e => e.name);
     let list = mode === 'MIN' ? minNames.map(name => ({ name, sets: 2 })) : base.map(e => ({ name: e.name, sets: mode === 'PUSH' ? e.sets : Math.min(e.sets, 2) }));
     const seen = {};
     list = list.map(e => ({ name: SS.mapName(e.name), sets: e.sets })).filter(e => !seen[e.name] && (seen[e.name] = true));
