@@ -28,8 +28,9 @@ window.SS = window.SS || {};
   const L = (a, b, t) => a + (b - a) * t, LP = (p, q, t) => [L(p[0], q[0], t), L(p[1], q[1], t)];
   const ln = (a, b, c) => '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" class="' + c + '"/>';
   // t in 0..1: 0 = start pose, 1 = finish pose
+  SS.animFor = n => SS.ANIM[n] || (SS.ANIM_ALIAS && SS.ANIM[SS.ANIM_ALIAS[n]]) || null;
   SS.animSvg = (name, t) => {
-    const s = SS.ANIM[name]; if (!s) return '';
+    const s = SS.animFor(name); if (!s) return '';
     let out = '';
     if (s.front) {
       const sh = [100, 46], hip = [100, 90], k1 = [88, 120], f1 = [86, 148], k2 = [112, 120], f2 = [114, 148];
@@ -65,7 +66,7 @@ window.SS = window.SS || {};
     boxes.forEach(bx => {
       const svg = bx.querySelector('svg'); if (!svg) return;
       svg.innerHTML = SS.animSvg(bx.dataset.n, e);
-      const c = bx.querySelector('.acue'); if (c) c.textContent = SS.ANIM[bx.dataset.n].cue[e < .5 ? 0 : 1];
+      const c = bx.querySelector('.acue'); if (c) c.textContent = SS.animFor(bx.dataset.n).cue[e < .5 ? 0 : 1];
     });
   };
   SS.animStart = () => { if (!timer) { t0 = Date.now(); timer = setInterval(SS.animTick, 50); } SS.animTick(); };

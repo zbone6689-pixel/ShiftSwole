@@ -19,8 +19,21 @@ SS.rodCombo = (perSide, rods) => {
   return best;
 };
 SS.totalLb = perSide => perSide * 2;
-SS.stepSetting = (perSide, dir) => {
-  const e = SS.EQUIPMENT.xceed;
-  const v = (perSide == null ? 0 : perSide) + dir * e.step;
-  return Math.max(e.min, Math.min(e.max, v));
+// How each kind of equipment is measured. `rods` is the Xceed (per side). Gym machines and cables are lb on the stack,
+// dumbbells are lb in each hand, `one` is a single dumbbell used with both hands or one arm.
+SS.EQKINDS = {
+  rods:  { step: 5, min: 5, max: 105, factor: 2, suffix: '/side',    word: 'per side',      prompt: 'Set each side to', start: { compound: 30, isolation: 15 } },
+  stack: { step: 5, min: 5, max: 300, factor: 1, suffix: ' lb',      word: 'lb',            prompt: 'Move the pin to',  start: { compound: 60, isolation: 30 } },
+  db:    { step: 5, min: 5, max: 150, factor: 2, suffix: ' lb each', word: 'lb each hand',  prompt: 'Pick dumbbells of', start: { compound: 30, isolation: 15 } },
+  one:   { step: 5, min: 5, max: 150, factor: 1, suffix: ' lb',      word: 'lb',            prompt: 'Pick a dumbbell of', start: { compound: 30, isolation: 15 } }
+};
+SS.eq = name => {
+  const ex = (SS.EXERCISES || {})[name] || {}, k = SS.EQKINDS[ex.eq || 'rods'];
+  return Object.assign({ kind: ex.eq || 'rods' }, k, ex.start ? { start: { compound: ex.start, isolation: ex.start } } : {});
+};
+SS.unit = (name, v) => v + SS.eq(name).suffix;
+SS.stepSetting = (v, dir, name) => {
+  const e = name ? SS.eq(name) : SS.EQKINDS.rods;
+  const x = (v == null ? 0 : v) + dir * e.step;
+  return Math.max(e.min, Math.min(e.max, x));
 };

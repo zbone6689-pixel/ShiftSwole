@@ -93,6 +93,8 @@ window.SS = window.SS || {};
     if (!same) base = base.filter(e => P.indexOf(g(e.name)) >= 0).concat(base.filter(e => P.indexOf(g(e.name)) < 0));
     const minNames = same ? t.min : base.filter(e => P.indexOf(g(e.name)) >= 0 && !SS.EXERCISES[e.name].bodyweight).slice(0, 3).map(e => e.name);
     let list = mode === 'MIN' ? minNames.map(name => ({ name, sets: 2 })) : base.map(e => ({ name: e.name, sets: mode === 'PUSH' ? e.sets : Math.min(e.sets, 2) }));
+    const seen = {};
+    list = list.map(e => ({ name: SS.mapName(e.name), sets: e.sets })).filter(e => !seen[e.name] && (seen[e.name] = true));
     list = list.filter(e => SS.EXERCISES[e.name].knee < (kneeLimit || 4));
     return { workout, label: t.label, exercises: list };
   };
@@ -131,15 +133,15 @@ window.SS = window.SS || {};
     const anyBelow = sets.some(s => s.reps < lo);
     const avg = mean(sets.map(s => s.reps));
     const gap = SS.daysBetween(SS.parseYmd(basis.date), today);
-    const max = SS.EQUIPMENT.xceed.max;
+    const EQ = SS.eq(name), max = EQ.max, st = EQ.step, wd = EQ.kind === 'rods' ? ' per side' : ' lb';
 
-    if (gap > 21) { setting = SS.stepSetting(setting, -1); note = 'Back after a break. Starting one step lighter.'; }
+    if (gap > 21) { setting = SS.stepSetting(setting, -1, name); note = 'Back after a break. Starting one step lighter.'; }
     else if (allHi) {
-      if (setting >= max) note = 'Maxed out on the rods. Slow the tempo (3 seconds down) and chase more reps.';
-      else if (minR != null && minR >= 3) { setting = SS.stepSetting(setting, +2); note = 'Far too easy: every set hit ' + hi + ' with 3+ left. Up two steps (+10 per side).'; }
-      else { setting = SS.stepSetting(setting, +1); note = 'Earned it: every set hit ' + hi + '. Up one step (+5 per side), aim for ' + lo + '+ reps.'; }
-    } else if (anyBelow && avg < lo - 2) { setting = SS.stepSetting(setting, -1); note = 'Last time was too heavy. Dropping one step.'; }
-    else if (!anyBelow && avgR != null && avgR >= 3 && setting < max) { setting = SS.stepSetting(setting, +1); note = 'Too light: you had about ' + Math.round(avgR) + ' reps left. Up one step.'; }
+      if (setting >= max) note = 'Maxed out on the weight. Slow the tempo (3 seconds down) and chase more reps.';
+      else if (minR != null && minR >= 3) { setting = SS.stepSetting(setting, +2, name); note = 'Far too easy: every set hit ' + hi + ' with 3+ left. Up two steps (+' + (2 * st) + wd + ').'; }
+      else { setting = SS.stepSetting(setting, +1, name); note = 'Earned it: every set hit ' + hi + '. Up one step (+' + st + wd + '), aim for ' + lo + '+ reps.'; }
+    } else if (anyBelow && avg < lo - 2) { setting = SS.stepSetting(setting, -1, name); note = 'Last time was too heavy. Dropping one step.'; }
+    else if (!anyBelow && avgR != null && avgR >= 3 && setting < max) { setting = SS.stepSetting(setting, +1, name); note = 'Too light: you had about ' + Math.round(avgR) + ' reps left. Up one step.'; }
     else { note = 'Same setting. Beat last time: ' + sets.map(s => Math.min(hi, s.reps + 1)).join(' / ') + ' reps.'; }
     return { setting, reps, note };
   };
@@ -147,24 +149,24 @@ window.SS = window.SS || {};
   // Calibration: you try a setting, say how many reps you got and how many were left.
   // reps + reps-left estimates your reps-to-failure, which sets the next guess.
   // A setting is "right" when reps-to-failure lands 2 above your rep range (that is 8-12 reps with about 2 left).
-  SS.startGuess = name => SS.EXERCISES[name].kind === 'compound' ? 30 : 15;
+  SS.startGuess = name => SS.eq(name).start[SS.EXERCISES[name].kind === 'compound' ? 'compound' : 'isolation'];
   SS.calibrate = (name, tries) => {
-    const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1], eq = SS.EQUIPMENT.xceed;
+    const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1], eq = SS.eq(name), wd = eq.kind === 'rods' ? ' per side' : ' lb';
     const winLo = lo + 2, winHi = hi + 2, target = (lo + hi) / 2 + 2;
     const t = tries[tries.length - 1], F = t.reps + t.rir, w = t.setting;
     const verdict = F > winHi ? 'light' : F < winLo ? 'heavy' : 'right';
     const short = verdict === 'light' ? 'too light' : verdict === 'heavy' ? 'too heavy' : 'right on';
-    if (verdict === 'right') return { status: 'locked', setting: w, F, verdict, short, message: 'Right on. Your working sets start at ' + w + ' per side, and this try counts as set 1.' };
+    if (verdict === 'right') return { status: 'locked', setting: w, F, verdict, short, message: 'Right on. Your working sets start at ' + w + wd + ', and this try counts as set 1.' };
     let next = Math.round((w * (1 + F / 30) / (1 + target / 30)) / eq.step) * eq.step;
     next = Math.max(eq.min, Math.min(eq.max, next));
-    if (next === w) next = SS.stepSetting(w, verdict === 'light' ? 1 : -1);
+    if (next === w) next = SS.stepSetting(w, verdict === 'light' ? 1 : -1, name);
     const seen = tries.some(x => x.setting === next);
     const atLimit = (next === w) || (w >= eq.max && verdict === 'light') || (w <= eq.min && verdict === 'heavy');
     if (tries.length >= 4 || seen || atLimit) {
       const best = tries.slice().sort((a, b) => Math.abs(a.reps + a.rir - target) - Math.abs(b.reps + b.rir - target))[0];
-      return { status: 'locked', setting: best.setting, F, verdict, short, message: 'Close enough. Starting at ' + best.setting + ' per side. The next sessions will fine-tune it.' };
+      return { status: 'locked', setting: best.setting, F, verdict, short, message: 'Close enough. Starting at ' + best.setting + wd + '. The next sessions will fine-tune it.' };
     }
-    return { status: 'next', setting: next, F, verdict, short, message: 'That was ' + short + ' (you had about ' + F + ' reps in you). Next try: ' + next + ' per side.' };
+    return { status: 'next', setting: next, F, verdict, short, message: 'That was ' + short + ' (you had about ' + F + ' reps in you). Next try: ' + next + wd + '.' };
   };
 
   // Effort verdict for one exercise in a PUSH session. Hold and minimum sessions are held back on purpose.
@@ -182,7 +184,7 @@ window.SS = window.SS || {};
   };
 
   // Strength index in total lb (rods are nominal, so treat it as an index, not true pounds).
-  SS.e1rm = (perSide, reps) => Math.round(perSide * 2 * (1 + reps / 30));
+  SS.e1rm = (v, reps, name) => Math.round(v * (name ? SS.eq(name).factor : 2) * (1 + reps / 30));
   SS.bestSet = sets => sets.reduce((b, s) => (!b || s.reps > b.reps ? s : b), null);
 
   // Best strength index per exercise, and which logged entries set a record.
@@ -192,7 +194,7 @@ window.SS = window.SS || {};
     sorted.forEach(s => (s.exercises || []).forEach(e => {
       (e.sets || []).forEach(set => {
         if (!(set.reps > 0) || !e.setting) return;
-        const v = SS.e1rm(e.setting, set.reps);
+        const v = SS.e1rm(e.setting, set.reps, e.name);
         if (!best[e.name] || v > best[e.name].value) {
           if (best[e.name]) prs.push({ name: e.name, date: s.date, value: v, setting: e.setting, reps: set.reps });
           best[e.name] = { value: v, date: s.date, setting: e.setting, reps: set.reps };

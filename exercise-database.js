@@ -101,3 +101,76 @@ SS.HOWTO = {
     steps: ['Start on hands and knees, hands under shoulders, knees under hips.', 'Brace your abs and extend one arm forward and the opposite leg back until they are level with your torso.', 'Pause for 2 seconds without letting your hips rotate or your lower back sag.', 'Return slowly, then repeat on the other side.'],
     keys: ['Keep your hips level. Reps count per side.'] }
 };
+
+// ---------- Other equipment ----------
+// Same plan, different gear. Each setup swaps the Xceed exercise for an equivalent. Histories stay separate per exercise name.
+(function () {
+  const add = (name, group, kind, eq, tips, extra) => { SS.EXERCISES[name] = Object.assign({ group, kind, range: kind === 'compound' ? [8, 12] : [12, 15], knee: 0, eq, setup: { seat: '', pulley: '' }, tips }, extra || {}); };
+  add('Lat Pulldown (Gym)', 'back', 'compound', 'stack', 'Pull elbows down to your sides, chest up');
+  add('Seated Cable Row (Gym)', 'back', 'compound', 'stack', 'Lead with the elbows, pause when the shoulder blades meet');
+  add('Cable Chest Fly (Gym)', 'chest', 'isolation', 'stack', 'Slow stretch, soft elbows');
+  add('Cable Lateral Raise (Gym)', 'shoulders', 'isolation', 'stack', 'Lead with the elbow, stop at shoulder height', { start: 10 });
+  add('Reverse Pec Deck (Gym)', 'back', 'isolation', 'stack', 'Squeeze the shoulder blades, keep the neck relaxed', { start: 30 });
+  add('Cable Pushdown (Gym)', 'arms', 'isolation', 'stack', 'Elbows tucked, full lockout');
+  add('Cable Overhead Extension (Gym)', 'arms', 'isolation', 'stack', 'Elbows point forward, full stretch');
+  add('Cable Crunch (Gym)', 'core', 'isolation', 'stack', 'Curl the ribs to the pelvis, no neck pulling', { range: [15, 20] });
+  add('Cable Glute Kickback (Gym)', 'legs', 'isolation', 'stack', 'Squeeze the glute, keep the hips square', { knee: 1, start: 20 });
+  add('Leg Extension Machine (Gym)', 'legs', 'isolation', 'stack', 'Light, slow, only if the knee is quiet', { knee: 2 });
+  add('Dumbbell Bench Press', 'chest', 'compound', 'db', 'Shoulder blades pinned, press up and slightly back');
+  add('Incline Dumbbell Press', 'chest', 'compound', 'db', 'Bench at about 30 degrees, shoulder blades pinned');
+  add('Dumbbell Shoulder Press', 'shoulders', 'compound', 'db', 'Core tight, do not flare the ribs');
+  add('Dumbbell Curl', 'arms', 'isolation', 'db', 'No swinging, elbows at your sides');
+  add('Dumbbell Hammer Curl', 'arms', 'isolation', 'db', 'Neutral grip, elbows pinned');
+  add('One-Arm Dumbbell Row', 'back', 'compound', 'db', 'Pull the elbow to your hip, keep the back flat');
+  add('Bent-Over Dumbbell Row', 'back', 'compound', 'db', 'Hinge at the hips, flat back, pull to the lower ribs');
+  add('Dumbbell Fly', 'chest', 'isolation', 'db', 'Soft elbows, stretch slowly', { start: 15 });
+  add('Dumbbell Lateral Raise', 'shoulders', 'isolation', 'db', 'Lead with the elbows, stop at shoulder height', { start: 10 });
+  add('Bent-Over Dumbbell Reverse Fly', 'back', 'isolation', 'db', 'Hinge forward, squeeze the shoulder blades', { start: 10 });
+  add('Dumbbell Kickback', 'arms', 'isolation', 'db', 'Upper arm stays still, straighten the elbow fully', { start: 10 });
+  add('Overhead Dumbbell Extension', 'arms', 'isolation', 'one', 'Elbows point forward, full stretch', { start: 20 });
+  add('Bodyweight Crunch', 'core', 'isolation', 'rods', 'Exhale and curl, no neck pulling', { range: [15, 25], bodyweight: true });
+  add('Glute Bridge', 'legs', 'isolation', 'rods', 'Drive through the heels, squeeze the glutes at the top', { range: [12, 20], bodyweight: true });
+
+  SS.PROFILES = {
+    xceed: { name: 'Bowflex Xceed (home)', blurb: 'Rods in lb per side. The setup you already know.' },
+    gym: { name: 'Commercial gym', blurb: 'Cable stacks and machines in lb, dumbbells in lb each.' },
+    dumbbells: { name: 'Dumbbells and a bench', blurb: 'Dumbbells in lb each, bodyweight for core and glutes.' }
+  };
+  SS.PROFILE_MAP = {
+    xceed: {},
+    gym: { 'Lat Pulldown': 'Lat Pulldown (Gym)', 'Seated Row': 'Seated Cable Row (Gym)', 'Bench Press': 'Dumbbell Bench Press', 'Incline Bench Press': 'Incline Dumbbell Press', 'Chest Fly': 'Cable Chest Fly (Gym)', 'Seated Shoulder Press': 'Dumbbell Shoulder Press', 'Lateral Raise': 'Cable Lateral Raise (Gym)', 'Reverse Fly': 'Reverse Pec Deck (Gym)', 'Bicep Curl': 'Dumbbell Curl', 'Hammer Curl': 'Dumbbell Hammer Curl', 'Triceps Pushdown': 'Cable Pushdown (Gym)', 'Triceps Extension': 'Cable Overhead Extension (Gym)', 'Ab Crunch': 'Cable Crunch (Gym)', 'Standing Hip Extension': 'Cable Glute Kickback (Gym)', 'Leg Extension': 'Leg Extension Machine (Gym)' },
+    dumbbells: { 'Lat Pulldown': 'One-Arm Dumbbell Row', 'Seated Row': 'Bent-Over Dumbbell Row', 'Bench Press': 'Dumbbell Bench Press', 'Incline Bench Press': 'Incline Dumbbell Press', 'Chest Fly': 'Dumbbell Fly', 'Seated Shoulder Press': 'Dumbbell Shoulder Press', 'Lateral Raise': 'Dumbbell Lateral Raise', 'Reverse Fly': 'Bent-Over Dumbbell Reverse Fly', 'Bicep Curl': 'Dumbbell Curl', 'Hammer Curl': 'Dumbbell Hammer Curl', 'Triceps Pushdown': 'Dumbbell Kickback', 'Triceps Extension': 'Overhead Dumbbell Extension', 'Ab Crunch': 'Bodyweight Crunch', 'Standing Hip Extension': 'Glute Bridge', 'Leg Extension': 'Glute Bridge' }
+  };
+  SS.profile = 'xceed';
+  SS.mapName = n => (SS.PROFILE_MAP[SS.profile] || {})[n] || n;
+  SS.ANIM_ALIAS = { 'Lat Pulldown (Gym)': 'Lat Pulldown', 'Seated Cable Row (Gym)': 'Seated Row', 'Cable Chest Fly (Gym)': 'Chest Fly', 'Cable Lateral Raise (Gym)': 'Lateral Raise', 'Reverse Pec Deck (Gym)': 'Reverse Fly', 'Cable Pushdown (Gym)': 'Triceps Pushdown', 'Cable Overhead Extension (Gym)': 'Triceps Extension', 'Cable Crunch (Gym)': 'Ab Crunch', 'Cable Glute Kickback (Gym)': 'Standing Hip Extension', 'Leg Extension Machine (Gym)': 'Leg Extension', 'Dumbbell Bench Press': 'Bench Press', 'Incline Dumbbell Press': 'Incline Bench Press', 'Dumbbell Shoulder Press': 'Seated Shoulder Press', 'Dumbbell Curl': 'Bicep Curl', 'Dumbbell Hammer Curl': 'Hammer Curl', 'Dumbbell Fly': 'Chest Fly', 'Dumbbell Lateral Raise': 'Lateral Raise', 'Bent-Over Dumbbell Reverse Fly': 'Reverse Fly', 'Bent-Over Dumbbell Row': 'Seated Row', 'One-Arm Dumbbell Row': 'Seated Row', 'Overhead Dumbbell Extension': 'Triceps Extension', 'Dumbbell Kickback': 'Triceps Pushdown', 'Bodyweight Crunch': 'Ab Crunch' };
+
+  // How-to for the other setups. General form guidance (not from a manual).
+  const how = (gear, steps, keys) => ({ manual: false, page: null, gear, steps, keys });
+  Object.assign(SS.HOWTO, {
+    'Lat Pulldown (Gym)': how('Lat pulldown machine or high cable with a wide bar. Adjust the thigh pad so your legs are locked in.', ['Grab the bar just wider than your shoulders.', 'Lean back slightly, chest up.', 'Pull the bar to your upper chest, elbows down and in.', 'Return slowly until your arms are straight.'], ['Do not swing or lean far back.', 'Pull with the elbows, not the hands.']),
+    'Seated Cable Row (Gym)': how('Low cable with a V-handle. Sit with knees slightly bent and feet on the platform.', ['Sit tall and reach for the handle.', 'Pinch your shoulder blades together.', 'Pull the handle to your lower ribs.', 'Return slowly, shoulder blades releasing at the end.'], ['Never round the lower back.', 'No rocking.']),
+    'Cable Chest Fly (Gym)': how('Two cables set at chest height or a pec deck machine.', ['Stand with a split stance, handles at shoulder height, soft elbows.', 'Bring the handles together in front of your chest.', 'Return slowly to a stretch.'], ['Keep the same elbow bend the whole rep.']),
+    'Cable Lateral Raise (Gym)': how('Low cable, handle in the hand farthest from the stack.', ['Stand side-on, handle across your body.', 'Raise your arm out to the side to shoulder height.', 'Lower slowly.'], ['No shrugging or swinging.', 'Stop at shoulder height.']),
+    'Reverse Pec Deck (Gym)': how('Pec deck machine, chest against the pad, handles pointing back.', ['Adjust the seat so the handles are at shoulder height.', 'Grab the handles with soft elbows.', 'Sweep your arms out and back, squeezing the shoulder blades.', 'Return slowly.'], ['Do not shrug.', 'Keep the chest on the pad.']),
+    'Cable Pushdown (Gym)': how('High cable with a rope or straight bar.', ['Stand close with elbows pinned to your sides.', 'Push down until your arms are fully straight.', 'Return slowly to 90 degrees.'], ['Upper arms stay still.', 'Wrists straight.']),
+    'Cable Overhead Extension (Gym)': how('Cable at the lowest setting, rope attachment, facing away.', ['Hold the rope behind your head, elbows pointing forward.', 'Straighten your arms overhead.', 'Lower slowly to a full stretch.'], ['Ribs down, elbows do not flare.']),
+    'Cable Crunch (Gym)': how('High cable with a rope.', ['Kneel facing the stack, hold the rope by your head.', 'Curl your ribs toward your pelvis.', 'Return slowly.'], ['Move from the abs, not the hips.']),
+    'Cable Glute Kickback (Gym)': how('Low cable with an ankle strap.', ['Hold the frame for balance, strap on one ankle.', 'Squeeze the glute and move the leg back.', 'Return slowly.'], ['Do not arch your lower back.', 'Stop if the knee gets sore.']),
+    'Leg Extension Machine (Gym)': how('Leg extension machine. Set the pad on your lower shins and the seat so your knees line up with the pivot.', ['Sit back, hold the handles.', 'Straighten your legs slowly.', 'Lower under control.'], ['Light and slow. Stop if the knee gets sore.']),
+    'Dumbbell Bench Press': how('Flat bench and dumbbells.', ['Sit with dumbbells on your thighs, lie back, bring them to chest level.', 'Shoulder blades pinned, feet planted.', 'Press up until your arms are straight.', 'Lower slowly to chest level.'], ['Elbows about 45 to 60 degrees from your body.']),
+    'Incline Dumbbell Press': how('Bench at about 30 degrees and dumbbells.', ['Lie back with dumbbells at shoulder level.', 'Press up and slightly back.', 'Lower slowly.'], ['Do not flare the elbows out wide.']),
+    'Dumbbell Shoulder Press': how('Bench with back support (or stand) and dumbbells.', ['Hold the dumbbells at shoulder height, palms forward.', 'Press straight up.', 'Lower slowly.'], ['Abs tight, do not arch the lower back.']),
+    'Dumbbell Curl': how('Dumbbells, standing.', ['Hold dumbbells at your sides, palms forward.', 'Curl up toward your shoulders.', 'Lower slowly.'], ['Elbows stay at your sides, no swinging.']),
+    'Dumbbell Hammer Curl': how('Dumbbells, standing.', ['Hold dumbbells with palms facing each other.', 'Curl up without moving the elbows.', 'Lower slowly.'], ['Elbows pinned.']),
+    'One-Arm Dumbbell Row': how('Bench and a dumbbell. Support yourself with one hand and one knee on the bench.', ['Keep your back flat.', 'Pull the dumbbell toward your hip.', 'Lower to a full stretch.'], ['Do the same reps on both sides. Do not twist.']),
+    'Bent-Over Dumbbell Row': how('Dumbbells.', ['Hinge at the hips with a flat back.', 'Pull both dumbbells to your lower ribs.', 'Lower slowly.'], ['Do not round your back.']),
+    'Dumbbell Fly': how('Flat bench and dumbbells.', ['Press the dumbbells up, palms facing each other.', 'With soft elbows, open your arms wide.', 'Bring them back together over your chest.'], ['Do not go deeper than a comfortable stretch.']),
+    'Dumbbell Lateral Raise': how('Dumbbells, standing.', ['Hold dumbbells at your sides.', 'Raise your arms to the sides to shoulder height.', 'Lower slowly.'], ['No swinging, no shrugging.']),
+    'Bent-Over Dumbbell Reverse Fly': how('Dumbbells.', ['Hinge forward with a flat back.', 'Raise your arms out to the sides, squeezing the shoulder blades.', 'Lower slowly.'], ['Light weight works best.']),
+    'Dumbbell Kickback': how('Bench and a dumbbell.', ['Hinge forward, upper arm along your side.', 'Straighten the elbow fully.', 'Return slowly.'], ['Upper arm stays still.']),
+    'Overhead Dumbbell Extension': how('One dumbbell, held in both hands.', ['Hold it overhead, then lower it behind your head with elbows forward.', 'Straighten your arms back up.'], ['Elbows do not flare.']),
+    'Bodyweight Crunch': how('Floor or a mat.', ['Lie on your back, knees bent.', 'Exhale and curl your ribs toward your pelvis.', 'Lower slowly.'], ['Do not pull on your neck.']),
+    'Glute Bridge': how('Floor or a mat.', ['Lie on your back, knees bent, feet flat.', 'Drive through your heels and lift your hips.', 'Squeeze at the top, then lower slowly.'], ['Do not arch your lower back.'])
+  });
+})();
