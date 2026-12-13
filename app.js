@@ -470,7 +470,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.13</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.14</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -504,7 +504,7 @@
       '<label class="f" for="wzTarget">Sessions per week</label><select id="wzTarget">' + [2, 3, 4, 5].map(n => '<option' + (n === 3 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
       '<label class="f" for="wzVoice">Coach voice</label><select id="wzVoice"><option value="mild" selected>Mild</option><option value="sergeant">Drill sergeant</option><option value="brutal">Brutal (swears)</option></select>' +
       '<div class="small" style="margin-top:6px">The shift calendar is the D Team rotation. Weights and logs stay on this phone.</div>' +
-      '<button class="full" style="margin-top:12px" data-act="wzdone">Start</button></div></div>';
+      '<div id="wzErr" class="hint"></div><button class="full wzstart" data-act="wzdone">Start</button></div></div>';
   }
 
   // ---------- events ----------
@@ -564,7 +564,7 @@
       case 'photodel': photoDel(+el.dataset.id); break;
       case 'wzdone': {
         const pr = Array.prototype.slice.call(document.querySelectorAll('[data-wzprio]')).filter(x => x.checked).map(x => x.dataset.wzprio);
-        if (pr.length < 1 || pr.length > 4) { toast('Pick 1 to 4 muscle groups.'); break; }
+        if (pr.length < 1 || pr.length > 4) { const er = $('#wzErr'); if (er) { er.textContent = pr.length < 1 ? 'Pick at least one muscle group above.' : 'You picked ' + pr.length + '. Uncheck some so 4 or fewer are left.'; er.scrollIntoView({ block: 'center' }); } toast('Pick 1 to 4 muscle groups.'); break; }
         const eqEl = document.querySelector('[name=wzEq]:checked');
         Object.assign(S.settings, { name: $('#wzName').value.trim(), equipment: eqEl ? eqEl.value : 'xceed', priority: pr, target: +$('#wzTarget').value, voice: $('#wzVoice').value, setupDone: true });
         syncPriority(); save(); closeModal(); show('home'); break;
