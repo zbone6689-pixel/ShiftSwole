@@ -28,6 +28,20 @@ SS.EXERCISES = {
   'Stiff Leg Dead Lift':    { group: 'legs',      kind: 'compound',  range: [8, 12],  knee: 1, setup: { seat: '', pulley: '' }, tips: 'Flat back, hinge at the hips, light weight' }
 };
 
+// Which Xceed setup each lift uses (from the manual). Lifts on the same setup are grouped in the plan
+// so you reconfigure the machine as few times as possible.
+SS.RIGS = { tower: 'Lat tower', cross: 'Center cross bar', frame: 'Squat pulley frame', legext: 'Leg extension seat', floor: 'Floor' };
+(function () {
+  const map = {
+    tower: ['Lat Pulldown', 'Triceps Pushdown'],
+    cross: ['Bench Press', 'Incline Bench Press', 'Chest Fly', 'Seated Shoulder Press', 'Reverse Fly', 'Triceps Extension', 'Ab Crunch'],
+    frame: ['Lateral Raise', 'Bicep Curl', 'Hammer Curl', 'Seated Row', 'Squat', 'Stiff Leg Dead Lift', 'Calf Raise', 'Standing Hip Extension'],
+    legext: ['Leg Extension'],
+    floor: ['Bird Dog']
+  };
+  Object.keys(map).forEach(r => map[r].forEach(n => { if (SS.EXERCISES[n]) SS.EXERCISES[n].rig = r; }));
+})();
+
 // Two full-body days that alternate (A B A, then B A B). Arms, shoulders and back get hit every session.
 // Order = priority. `min` is the short session: back, shoulders and arms, nothing else.
 // Weekly sets with three sessions: arms and delts about 8-9 each per muscle, back about 12, chest about 6, legs and abs light.
@@ -94,9 +108,10 @@ SS.HOWTO = {
   'Triceps Pushdown': { manual: true, page: 39, gear: 'Remove the seat and leg extension. Hand grips on the lat tower. Stand on the platform facing the machine.',
     steps: ['Grip the handles at shoulder width and let your arms hang at your sides.', 'Hinge forward slightly so your shoulders sit over your hands. Chest lifted, abs braced.', 'Keep your upper arms still and elbows close to your torso.', 'Bend your elbows slowly to 90 degrees, then reverse the arc until your arms are straight.'],
     keys: ['Upper arms stay motionless, wrists straight.', 'Control the way back up.'] },
-  'Triceps Extension': { manual: false, page: 40, gear: 'Check page 40 of the manual for the exact Xceed setup (grips and pulley position).',
-    steps: ['Hold the handles overhead with elbows pointing forward and upper arms still.', 'Straighten your arms fully, then lower slowly to a full stretch.'],
-    keys: ['Do not let your elbows flare out. Keep your ribs down.'] },
+  'Triceps Extension': { manual: true, page: 40, gear: 'Remove the leg extension and adjust the seat height. Hand grips on the center cross bar, narrow position. Sit facing outward.',
+    steps: ['Bend your knees and place your feet flat on the floor.', 'Reach behind you and grasp the hand grips, palms facing away.', 'Keep your elbows above your shoulders, in line with the cables, wrists straight.', 'Raise your chest, pinch your shoulder blades together, keep a slight comfortable arch in your lower back.', 'Keep your upper arms still and slowly straighten your elbows so your hands arc above your head.', 'Reverse the arc slowly until your elbows are bent again.'],
+    keys: ['Upper arms and shoulders stay still. Keep your wrists straight.', 'Control the way down.'] },
+
   'Ab Crunch': { manual: false, page: 49, gear: 'The manual shows the seated resisted crunch with the ab harness on the center cross bar, standard position, seat at its lowest (page 49).',
     steps: ['Clip the harness to the D-rings and cross your arms over your chest holding the handles.', 'Brace your abs, then curl your ribs toward your pelvis.', 'Go as far as you can without lifting your hips, then reverse slowly.'],
     keys: ['Exhale on the way up. Do not pull on your neck or lift your chin.'] },

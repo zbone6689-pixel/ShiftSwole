@@ -68,7 +68,7 @@
     root.dataset.theme = t[0]; root.dataset.bg = S.settings.bg === 'black' ? 'black' : 'charcoal';
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', S.settings.bg === 'black' ? '#000000' : '#0f1115');
   };
-  const syncPriority = () => { applyTheme(); SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
+  const syncPriority = () => { applyTheme(); SS.rigOrder = S.settings.rigOrder !== 'off'; SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
   const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
   const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
   function coachLine(c) {
@@ -98,6 +98,17 @@
     if (!r) return '<div class="note">' + esc(SS.trainWindow(c.today)) + '</div>';
     return '<div class="slots"><div class="slot lift"><span class="sk">Lift</span><b>' + esc(r.t) + '</b></div></div>';
   }
+
+  function planLines(plan, mode) {
+    let prev = null;
+    return plan.exercises.map(e => {
+      const rg = SS.EXERCISES[e.name].rig, hdr = rg && rg !== prev ? '<div class="rigtag">' + esc(SS.RIGS[rg]) + '</div>' : ''; if (rg) prev = rg;
+      const p = SS.prescribe(e.name, mode, S.sessions, todayDate());
+      const sett = p.bodyweight ? 'bodyweight' : p.setting ? SS.unit(e.name, p.setting) : 'find your setting';
+      return hdr + '<div class="ex-line"><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
+    }).join('');
+  }
+  const setupsLine = plan => plan.setups > 1 ? '<div class="small">' + plan.setups + ' machine setups' + (plan.saved > 0 ? ', grouped to save you ' + plan.saved + ' change' + (plan.saved > 1 ? 's' : '') : '') + '.</div>' : '';
 
   // ---------- HOME ----------
   // One-screen layout: the page itself never scrolls. Every card has a fixed footprint and
@@ -153,13 +164,9 @@
         mission = '<div class="card c-mission mission REST"><div class="mhead"><span class="badge m-REST">' + SS.modeName('REST') + '</span> <b>Rest day</b></div>' +
           '<div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(m.blurb) + '</div>' + reasons + bikeBox(c) + '</div><div class="mfoot">' + switcher + '</div></div>';
       } else {
-        const lines = c.plan.exercises.map(e => {
-          const p = SS.prescribe(e.name, c.mode, S.sessions, c.today);
-          const sett = p.setting ? SS.unit(e.name, p.setting) : 'find your setting';
-          return '<div class="ex-line"><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
-        }).join('');
+        const lines = planLines(c.plan, c.mode);
         mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + SS.modeName(c.mode) + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts · ~' + c.plan.est + ' min</span></div>' +
-          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: ' + SS.priority.join(', ') + (c.plan.trimmed ? ' · trimmed to fit your ' + SS.minutes + ' min' : '') + '</div>' + reasons + bikeBox(c) + '<div class="note">' + esc(m.blurb) + '</div></div>' +
+          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + setupsLine(c.plan) + '<div class="small">★ focus: ' + SS.priority.join(', ') + (c.plan.trimmed ? ' · trimmed to fit your ' + SS.minutes + ' min' : '') + '</div>' + reasons + bikeBox(c) + '<div class="note">' + esc(m.blurb) + '</div></div>' +
           '<div class="mfoot"><button class="full startbtn" data-act="start">Start session</button>' + switcher + '</div></div>';
       }
     }
@@ -193,12 +200,13 @@
   }
 
   // ---------- TRAIN ----------
-  function startSession() {
-    const c = ctx(); if (!c.plan) return;
+  function startSession(force) {
+    const c = ctx(); const mode = force && c.mode === 'REST' ? 'HOLD' : c.mode;
+    const plan = force ? SS.planSession(mode, S.sessions, c.d.kneeLimit, force) : c.plan; if (!plan) return;
     S.draft = {
-      date: c.ymd, mode: c.mode, workout: c.plan.workout, label: c.plan.label, ts: Date.now(),
-      ex: c.plan.exercises.map(e => {
-        const p = SS.prescribe(e.name, c.mode, S.sessions, c.today), bw = !!SS.EXERCISES[e.name].bodyweight;
+      date: c.ymd, mode, workout: plan.workout, label: plan.label, ts: Date.now(),
+      ex: plan.exercises.map(e => {
+        const p = SS.prescribe(e.name, mode, S.sessions, c.today), bw = !!SS.EXERCISES[e.name].bodyweight;
         return {
           name: e.name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false,
           cal: (!bw && p.setting == null) ? { tries: [], locked: false, skipped: false, next: null, msg: '', cur: { reps: '', rir: '' } } : null,
@@ -230,13 +238,26 @@
       '<select data-in="calrir" data-i="' + i + '"><option value="">Reps left</option>' + ['0', '1', '2', '3', '4'].map(v => '<option value="' + v + '"' + (String(c.cur.rir) === v ? ' selected' : '') + '>' + (v === '0' ? '0 (failure)' : v === '4' ? '4+' : v) + ' left</option>').join('') + '</select></div>' +
       '<div class="row"><button data-act="calcheck" data-i="' + i + '">Check this try</button><button class="ghost" data-act="calskip" data-i="' + i + '">I know my setting</button></div></div>';
   }
+  function workoutList() {
+    const c = ctx(), mode = c.mode === 'REST' ? 'HOLD' : c.mode, nextW = SS.planSession('PUSH', S.sessions, c.d.kneeLimit).workout;
+    const note = c.mode === 'REST' ? '<div class="note">Today is a ' + SS.modeName('REST') + ' day. You can still start a workout. It runs as ' + SS.modeName('HOLD') + '.</div>' : '<div class="note">Today: ' + SS.modeName(c.mode) + '. Tap Start on any workout, or look through them first.</div>';
+    const cards = ['A', 'B', 'C'].map(w => {
+      const p = SS.planSession(mode, S.sessions, c.d.kneeLimit, w);
+      return '<div class="card wkcard"><div class="row" style="align-items:center;gap:8px"><b style="flex:1;min-width:0">' + esc(p.label) + '</b>' + (w === nextW ? '<span class="badge m-PUSH">Next up</span>' : '') + '</div>' +
+        '<div class="small">' + p.exercises.length + ' lifts · ~' + p.est + ' min' + (p.setups > 1 ? ' · ' + p.setups + ' setups' : '') + '</div>' + planLines(p, mode) + setupsLine(p).replace('class="small"', 'class="small" style="margin-top:4px"') +
+        '<button class="full" style="margin-top:8px" data-act="startw" data-w="' + w + '">Start ' + esc(p.label) + '</button></div>';
+    }).join('');
+    return '<div class="grid"><div class="card"><h2>Workouts</h2>' + note + '</div>' + cards + '</div>';
+  }
   function renderTrain() {
     const el = $('#train'), d = S.draft;
-    if (!d) { el.innerHTML = '<div class="grid"><div class="card"><h2>No session running</h2><div class="note">Start from today\'s mission on Home.</div><button class="full" data-nav="home">Go to Home</button></div></div>'; return; }
+    if (!d) { el.innerHTML = workoutList(); return; }
     const head = '<div class="pill"><button class="ghost" data-act="rest">Rest timer 75s</button><span id="restLbl" class="small" style="align-self:center;flex:0 0 70px"></span></div>' +
       '<div style="padding:4px 14px"><span class="badge m-' + d.mode + '">' + SS.modeName(d.mode) + '</span> <b>' + esc(d.label) + '</b> <span class="small">★ = focus</span></div>';
+    let prevRig = null;
     const cards = d.ex.map((e, i) => {
       const ex = SS.EXERCISES[e.name], su = getSetup(e.name), open = i === openEx;
+      const rg = ex.rig, rigTag = rg && rg !== prevRig ? '<div class="rigtag train">' + esc(SS.RIGS[rg]) + '</div>' : ''; if (rg) prevRig = rg;
       const hist = SS.history(e.name, S.sessions); const last = hist[hist.length - 1];
       const lastTxt = last ? 'Last time: ' + (e.bw ? '' : SS.unit(e.name, last.setting) + ' → ') + last.sets.map(s => s.reps).join(', ') + ' reps (' + last.date + ')' : 'No history yet.';
       const calibrating = !!(e.cal && !e.cal.locked && !e.cal.skipped);
@@ -251,7 +272,7 @@
         (e.bw ? '' : '<div class="stepper"><button class="ghost" data-act="step" data-i="' + i + '" data-d="-1">−</button><select data-in="setting" data-i="' + i + '">' + opts + '</select><button class="ghost" data-act="step" data-i="' + i + '" data-d="1">+</button></div>' +
           '<div class="small">' + (EQ.kind !== 'rods' ? '' : combo ? 'Rods each side: ' + combo.join(' + ') + ' (nominal weight)' : 'Rod setting not chosen yet') + '</div>') +
         setRows + '<button class="full" style="margin-top:8px" data-act="exdone" data-i="' + i + '">Done with ' + esc(e.name) + '</button>';
-      return '<div class="ex-card"><div class="ex-head" data-act="exopen" data-i="' + i + '"><div><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><div class="tgt">' + tgt + '</div></div>' + right + '</div>' +
+      return rigTag + '<div class="ex-card"><div class="ex-head" data-act="exopen" data-i="' + i + '"><div><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><div class="tgt">' + tgt + '</div></div>' + right + '</div>' +
         (open ? '<div class="ex-body">' +
           howTo(e.name, su, i) +
           '<div class="note">' + esc(ex.tips) + '</div><div class="note">' + esc(lastTxt) + '</div>' + (calibrating ? '' : '<div class="hint">' + esc(e.cal && e.cal.msg ? e.cal.msg : e.note) + '</div>') +
@@ -475,7 +496,7 @@
       '<div class="small">Starting plan: back, shoulders, arms. Change it any time. The next session uses it.</div></div>';
     $('#settings').innerHTML = '<div class="grid">' + lookCard + goalCard +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
-      '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
+      '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="rigOrder">Order lifts by machine setup</label><select id="rigOrder" data-set="rigOrder"><option value="on"' + (s.rigOrder !== 'off' ? ' selected' : '') + '>On: fewer machine changes</option><option value="off"' + (s.rigOrder === 'off' ? ' selected' : '') + '>Off: priority order only</option></select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
       '<div class="card"><h2>Nutrition targets</h2>' + inp('cal', 'Calories per day', s.cal, 'number', 'inputmode="numeric"') + inp('pro', 'Protein (g)', s.pro, 'number', 'inputmode="numeric"') + inp('water', 'Water (oz)', s.water, 'number', 'inputmode="numeric"') +
       '<div class="small">Start here and let your weight trend tell you whether to adjust.</div></div>' +
       '<div class="card"><h2>Schedule</h2><div class="note">' + esc(SS.SCHEDULE_TEAM || '') + ' Team calendar loaded for ' + (yrs.join(', ') || 'no years') + '.</div>' +
@@ -485,7 +506,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.20</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.21</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -545,6 +566,7 @@
       }
       case 'excuse': { S.excuses.push({ date: SS.ymd(todayDate()), reason: el.dataset.r, lazy: el.dataset.r === 'lazy' }); modeOverride = el.dataset.v; save(); closeModal(); render(); break; }
       case 'start': startSession(); break;
+      case 'startw': startSession(el.dataset.w); break;
       case 'gotrain': show('train'); break;
       case 'dayedit': dayModal(el.dataset.d); break;
       case 'setday': {
@@ -673,7 +695,7 @@
     }
     if (t.dataset && t.dataset.set) {
       const k = t.dataset.set, num = ['goalFirst', 'goalLong', 'target', 'cal', 'pro', 'water', 'minutes'].includes(k);
-      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes' || k === 'bg') syncPriority(); save(); if (k === 'equipment' || k === 'minutes') render();
+      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes' || k === 'bg' || k === 'rigOrder') syncPriority(); save(); if (k === 'equipment' || k === 'minutes' || k === 'rigOrder') render();
     }
   });
 

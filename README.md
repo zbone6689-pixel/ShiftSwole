@@ -52,3 +52,6 @@ Home shows a suggested lift window for the day (for example, 9:30 AM to 10:30 AM
 
 ## Leg day (Workout C)
 Sessions rotate A, B, C, so a leg day comes up every third session. On the Xceed it is Squat 4, Stiff Leg Dead Lift 3, Leg Extension 3, Standing Hip Extension 3, Calf Raise 3, Bird Dog 2 (about 45 minutes). The how-tos for these lifts come from the Xceed owner's manual (pages 50, 51, 53 and 55). Gym and dumbbell setups get equivalent lifts. Quick Pump is squat, stiff leg dead lift and leg extension.
+
+## Machine setup grouping and the workout list
+On the Xceed, lifts that use the same setup are grouped in the plan (lat tower, center cross bar, squat pulley frame), so you reconfigure the machine as few times as possible. Workout A drops from 8 setup changes to 3. Your first lift still goes first, floor work goes last, and Settings has a switch to turn grouping off. The Train tab now lists Workouts A, B and C with their lifts, so you can look through them and start any one of them.

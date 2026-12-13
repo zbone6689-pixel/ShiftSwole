@@ -80,11 +80,25 @@ window.SS = window.SS || {};
   SS.minutes = 60;
   SS.estMinutes = list => Math.round(5 + list.reduce((s, e) => s + e.sets, 0) * 2.2);
   SS.isFocus = name => !!SS.EXERCISES[name] && SS.priority.indexOf(SS.EXERCISES[name].group) >= 0;
-  SS.planSession = (mode, sessions, kneeLimit) => {
+  // Group lifts by the Xceed setup they use so you change the machine as little as possible.
+  // Order of setups = where each first appears in the plan (so your priority lift still goes first). Floor work goes last.
+  SS.rigChanges = list => { let n = 0, prev = null; list.forEach(e => { const r = SS.EXERCISES[e.name].rig; if (r && r !== prev) { n++; prev = r; } }); return Math.max(0, n - 1); };
+  SS.rigCount = list => SS.rigChanges(list) + (list.some(e => SS.EXERCISES[e.name].rig) ? 1 : 0);
+  SS.rigSort = list => {
+    if (!list.length || list.some(e => !SS.EXERCISES[e.name].rig)) return list;
+    const order = []; list.forEach(e => { const r = SS.EXERCISES[e.name].rig; if (order.indexOf(r) < 0) order.push(r); });
+    let seq = order.filter(r => r !== 'floor' && r !== 'legext');
+    if (order.indexOf('legext') >= 0) { const at = seq.indexOf('frame'); if (at >= 0) seq.splice(at + 1, 0, 'legext'); else seq.push('legext'); }
+    if (order.indexOf('floor') >= 0) seq.push('floor');
+    const out = []; seq.forEach(r => list.forEach(e => { if (SS.EXERCISES[e.name].rig === r) out.push(e); }));
+    return out;
+  };
+
+  SS.planSession = (mode, sessions, kneeLimit, force) => {
     if (mode === 'REST') return null;
     const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
     const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'C';
-    const workout = { A: 'B', B: 'C', C: 'A' }[lastW] || 'A', t = SS.TEMPLATES[workout], legDay = workout === 'C';
+    const workout = (force && SS.TEMPLATES[force]) ? force : ({ A: 'B', B: 'C', C: 'A' }[lastW] || 'A'), t = SS.TEMPLATES[workout], legDay = workout === 'C';
     const P = SS.priority, D = SS.DEFAULT_PRIORITY, g = n => SS.EXERCISES[n].group;
     const adj = e => { if (legDay || P.length >= 6) return e.sets; const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
     let base = t.exercises.map(e => ({ name: e.name, sets: adj(e) }));
@@ -113,7 +127,10 @@ window.SS = window.SS || {};
       if (list.length > 3) { list.pop(); trimmed = true; continue; }
       break;
     }
-    return { workout, label: t.label, exercises: list, est: SS.estMinutes(list), trimmed };
+    const before = SS.rigChanges(list);
+    if (SS.rigOrder !== false) list = SS.rigSort(list);
+    const after = SS.rigChanges(list);
+    return { workout, label: t.label, exercises: list, est: SS.estMinutes(list), trimmed, setups: SS.rigCount(list), saved: Math.max(0, before - after) };
   };
 
   // 4) How hard: double progression on the rod setting (per side, 5 lb steps).
