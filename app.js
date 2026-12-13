@@ -51,20 +51,14 @@
 
   // ---------- derived state ----------
   let modeOverride = null, editCheckin = false, openEx = 0, screen = 'home';
-  function lastKneeAfter(today) {
-    const ss = S.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
-    for (const s of ss) if (s.kneeAfter != null && SS.daysBetween(SS.parseYmd(s.date), today) <= 2) return s.kneeAfter >= 1 ? s.kneeAfter : undefined;
-    return undefined;
-  }
   function ctx() {
     const today = todayDate(), ymd = SS.ymd(today), r = S.readiness[ymd] || {};
-    const carried = r.knee == null ? lastKneeAfter(today) : undefined;
-    const readiness = Object.assign({}, r, { knee: r.knee != null ? r.knee : carried });
+    const readiness = { sleep: r.sleep, energy: r.energy, sore: r.sore };
     const d = SS.decide({ date: today, sessions: S.sessions, readiness, target: S.settings.target });
     const mode = modeOverride || d.mode;
     const plan = SS.planSession(mode, S.sessions, d.kneeLimit);
     const done = S.sessions.find(s => s.date === ymd);
-    return { today, ymd, r, carried, d, mode, plan, done };
+    return { today, ymd, r, d, mode, plan, done };
   }
 
   // ---------- HOME ----------
@@ -82,18 +76,15 @@
     const weekend = c.today.getDay() === 0 || c.today.getDay() === 6;
 
     // check-in
-    const r = c.r, complete = r.sleep != null && r.energy != null && r.sore != null && r.knee != null;
+    const r = c.r, complete = r.sleep != null && r.energy != null && r.sore != null;
     let checkin;
     if (complete && !editCheckin) {
-      checkin = '<div class="card"><h3>Check-in</h3><div class="note">Sleep ' + r.sleep + 'h · Energy ' + r.energy + '/5 · Soreness ' + r.sore + '/5 · Knee: ' + SS.KNEE_LABELS[r.knee] +
-        '</div><button class="ghost" data-act="editcheckin">Edit</button></div>';
+      checkin = '<div class="card"><h3>Check-in</h3><div class="note">Sleep ' + r.sleep + 'h · Energy ' + r.energy + '/5 · Soreness ' + r.sore + '/5</div><button class="ghost" data-act="editcheckin">Edit</button></div>';
     } else {
       checkin = '<div class="card"><h3>Quick check-in (10 seconds)</h3>' +
         '<div class="small">Hours of sleep</div>' + chips('sleep', [['Under 5', 4], ['5', 5], ['6', 6], ['7', 7], ['8+', 8]], r.sleep) +
         '<div class="small">Energy (1 low, 5 great)</div>' + chips('energy', [['1', 1], ['2', 2], ['3', 3], ['4', 4], ['5', 5]], r.energy) +
-        '<div class="small">Soreness (1 none, 5 wrecked)</div>' + chips('sore', [['1', 1], ['2', 2], ['3', 3], ['4', 4], ['5', 5]], r.sore) +
-        '<div class="small">Knee</div>' + chips('knee', SS.KNEE_LABELS.map((l, i) => [l, i]), r.knee) +
-        (c.carried ? '<div class="hint">Knee carried over from your last session: ' + SS.KNEE_LABELS[c.carried] + '</div>' : '') + '</div>';
+        '<div class="small">Soreness (1 none, 5 wrecked)</div>' + chips('sore', [['1', 1], ['2', 2], ['3', 3], ['4', 4], ['5', 5]], r.sore) + '</div>';
     }
 
     // mission
@@ -115,7 +106,7 @@
         const lines = c.plan.exercises.map(e => {
           const p = SS.prescribe(e.name, c.mode, S.sessions, c.today);
           const sett = p.setting ? p.setting + '/side' : 'find your setting';
-          return '<div class="ex-line"><b>' + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + ' × ' + p.reps + '</span></div>';
+          return '<div class="ex-line"><b>' + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
         }).join('');
         mission = '<div class="card mission ' + c.mode + '"><span class="badge m-' + c.mode + '">' + c.mode + '</span> <span class="small">' + esc(c.plan.label) + ' · ' + c.plan.exercises.length + ' lifts</span>' +
           '<h2 style="margin-top:6px">Today\'s mission</h2><div class="note">' + esc(m.blurb) + '</div>' + reasons + lines +
@@ -124,7 +115,7 @@
     }
 
     // week strip
-    const strip = SS.strip(c.today, 14).map(x => {
+    const strip = SS.strip(c.today, 7).map(x => {
       const has = S.sessions.some(s => s.date === x.ymd);
       return '<div class="day ' + (x.ymd === c.ymd ? 'today ' : '') + (x.over ? 'over' : '') + '" data-act="dayedit" data-d="' + x.ymd + '">' + WD[x.date.getDay()] +
         '<div class="n">' + x.date.getDate() + '</div><span class="t t-' + x.type + '">' + (x.type === 'U' ? '?' : x.type) + '</span><div class="dot ' + (has ? '' : 'none') + '"></div></div>';
@@ -133,7 +124,6 @@
     // this week + consistency
     const last7 = S.sessions.filter(s => { const dd = SS.daysBetween(SS.parseYmd(s.date), c.today); return dd >= 0 && dd <= 6; }).length;
 
-    const nut = '<div class="card"><h3>Fuel</h3><div class="note">' + S.settings.cal + ' kcal · ' + S.settings.pro + ' g protein · ' + S.settings.water + ' oz water</div><div class="note">' + esc(SS.mealHint(t, weekend)) + '</div></div>';
 
     $('#home').innerHTML = '<div class="grid">' +
       '<div class="card wide"><div class="row" style="align-items:flex-start"><div style="flex:2"><div class="small">' + fmtDay(c.today) + '</div><div class="big">' + (t === 'O' ? 'Day off' : t === 'U' ? 'No schedule' : SS.NAMES[t]) + '</div>' +
@@ -143,9 +133,13 @@
       '<button class="ghost" style="margin-top:8px" data-act="dayedit" data-d="' + c.ymd + '">Change today (swap, overtime, vacation)</button></div>' +
       (sleepNote || noSched ? '<div class="wide">' + sleepNote + noSched + '</div>' : '') +
       checkin + mission +
-      '<div class="card wide"><h3>Next 14 days</h3><div class="strip">' + strip + '</div><div class="small">Red Mids · Blue Days · Yellow Eves · Gray Off. Tap a day to change it.</div></div>' +
-      '<div class="card"><h3>This week</h3><div class="stat">' + last7 + ' / ' + S.settings.target + '</div><div class="small">sessions in the last 7 days</div></div>' + nut +
+      '<div class="card wide"><h3>Next 7 days</h3><div class="strip">' + strip + '</div><div class="small">Red Mids · Blue Days · Yellow Eves · Gray Off. Tap a day to change it.</div></div>' +
+      nut(last7, t, weekend) +
       backupNag() + '</div>';
+  }
+  function nut(last7, t, weekend) {
+    return '<div class="card wide"><div class="row" style="align-items:flex-start"><div style="flex:0 0 96px"><div class="stat">' + last7 + '/' + S.settings.target + '</div><div class="small">sessions, last 7 days</div></div>' +
+      '<div><b>Fuel</b> <span class="small">' + S.settings.cal + ' kcal · ' + S.settings.pro + ' g protein · ' + S.settings.water + ' oz</span><div class="note">' + esc(SS.mealHint(t, weekend)) + '</div></div></div></div>';
   }
   function backupNag() {
     if (!S.sessions.length) return '';
@@ -202,21 +196,18 @@
     }, 250);
   }
   function finishModal() {
-    modal('<h3>Finish session</h3><div class="small">How is the knee right now?</div><div class="chips">' +
-      SS.KNEE_LABELS.map((l, i) => '<button data-act="kneeafter" data-v="' + i + '" id="ka' + i + '">' + l + '</button>').join('') +
-      '</div><label class="f">Notes (optional)</label><textarea id="sessNote" rows="2"></textarea><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Back</button><button data-act="savesession">Save session</button></div>');
+    modal('<h3>Finish session</h3><label class="f">Notes (optional)</label><textarea id="sessNote" rows="2"></textarea><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Back</button><button data-act="savesession">Save session</button></div>');
   }
-  let kneeAfter = null;
   function saveSession() {
     const d = S.draft; if (!d) return;
     const exs = d.ex.map(e => ({ name: e.name, setting: e.setting, sets: e.sets.filter(s => +s.reps > 0).map(s => ({ reps: +s.reps, rir: s.rir === '' ? null : +s.rir })) })).filter(e => e.sets.length);
     if (!exs.length) { toast('Log at least one set first, or discard the session.'); return; }
     const before = SS.records(S.sessions).best;
-    const sess = { date: d.date, ts: Date.now(), mode: d.mode, workout: d.workout, kneeAfter, note: ($('#sessNote') || {}).value || '', exercises: exs };
+    const sess = { date: d.date, ts: Date.now(), mode: d.mode, workout: d.workout, note: ($('#sessNote') || {}).value || '', exercises: exs };
     S.sessions.push(sess);
     const after = SS.records(S.sessions).best;
     const prs = Object.keys(after).filter(k => after[k].date === d.date && (!before[k] || after[k].value > before[k].value));
-    S.draft = null; kneeAfter = null; save(); closeModal();
+    S.draft = null; save(); closeModal();
     toast(prs.length ? 'Saved. New best: ' + prs.join(', ') : 'Session saved.');
     show('home');
   }
@@ -270,14 +261,10 @@
       return '<div class="ex-line"><b>' + esc(n) + '</b><span>Last: ' + last.setting + '/side × ' + last.sets.map(s => s.reps).join(', ') + ' · best index ' + b.value + (delta ? ' (' + delta + ' since start)' : '') + '</span></div>';
     }).join('') + '<div class="small">Index = total rod lb × (1 + reps ÷ 30). Rods are nominal, so use it to compare yourself with yourself.</div>' : '<div class="note">Log a session to see your numbers.</div>') + '</div>';
 
-    // knee
-    const ks = S.sessions.filter(s => s.kneeAfter != null).slice(-14);
-    const knee = '<div class="card"><h3>Knee after sessions</h3>' + (ks.length ? '<div class="knee-dots">' + ks.map(s => '<div class="kd k' + s.kneeAfter + '" title="' + s.date + '">' + s.date.slice(8) + '</div>').join('') + '</div><div class="small">Green fine · yellow sore · orange swollen · red bad. Two orange dots in a week means cut leg work.</div>' : '<div class="note">Rate your knee when you finish a session.</div>') + '</div>';
-
     const hist = '<div class="card wide"><h3>History</h3>' + (S.sessions.length ? S.sessions.slice().reverse().slice(0, 20).map(s =>
-      '<details><summary>' + s.date + ' · ' + (s.workout ? 'Workout ' + s.workout : 'Session') + ' · ' + s.mode + (s.kneeAfter ? ' · knee ' + SS.KNEE_LABELS[s.kneeAfter].toLowerCase() : '') + '</summary>' +
+      '<details><summary>' + s.date + ' · ' + (s.workout ? 'Workout ' + s.workout : 'Session') + ' · ' + s.mode + '</summary>' +
       s.exercises.map(e => '<div class="note">' + esc(e.name) + ': ' + e.setting + '/side × ' + e.sets.map(x => x.reps).join(', ') + '</div>').join('') + (s.note ? '<div class="small">' + esc(s.note) + '</div>' : '') + '</details>').join('') : '<div class="note">No sessions yet.</div>') + '</div>';
-    $('#progress').innerHTML = '<div class="grid">' + wCard + cons + str + knee + hist + '</div>';
+    $('#progress').innerHTML = '<div class="grid">' + wCard + cons + str + hist + '</div>';
   }
 
   // ---------- SETTINGS ----------
@@ -353,8 +340,7 @@
       }
       case 'rest': startRest(75); break;
       case 'discard': if (confirm('Discard this session and everything you logged in it?')) { S.draft = null; save(); show('home'); } break;
-      case 'finish': kneeAfter = null; finishModal(); break;
-      case 'kneeafter': kneeAfter = +el.dataset.v; document.querySelectorAll('[data-act=kneeafter]').forEach(b => b.classList.toggle('on', b === el)); break;
+      case 'finish': finishModal(); break;
       case 'savesession': saveSession(); break;
       case 'addweight': {
         const v = parseFloat(($('#wIn') || {}).value); if (!(v > 50 && v < 700)) { toast('Enter your weight in pounds.'); break; }
