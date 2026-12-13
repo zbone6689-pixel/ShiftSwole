@@ -18,11 +18,6 @@ SS.VOICE = {
     sergeant: ['Easy session on purpose. Stay crisp, stop short of failure.'],
     brutal: ['Easier day, not a day off. Show up and do it clean.']
   },
-  protein_low: {
-    mild: ['Protein is low today. Add a shake or a protein-first meal.'],
-    sergeant: ['Protein is behind. {g} g to go. Eat something with protein now.'],
-    brutal: ['{g} g of protein still to go and the day is half over. Eat something, champ.', 'Protein is low. Muscle doesn\'t build on vibes. {g} g to go.']
-  },
   protect: {
     mild: ['Rest is part of the plan. Sleep and eat.', 'Easy day on purpose. Recover.'],
     sergeant: ['Recovery day. Do it right: sleep, protein, water.', 'Rest is the assignment today. Don\'t skip it.'],

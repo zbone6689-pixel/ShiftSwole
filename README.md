@@ -14,7 +14,7 @@ Install, open, train. No account, no server: everything is stored on your phone.
 - **Time**: the welcome screen and Settings ask how long you have (30 to 90 minutes). The plan is trimmed to fit, least important work first, and shows the estimated minutes.
 - **Goal**: Settings lets you pick any number of priority muscle groups (all six gives an even plan) (default back, shoulders, arms). They go first, get an extra set and the star. Sessions per week can be 2 to 5.
 - **Bike (light)**: on Cruise, Quick Pump and Gains Nap days the app can offer a short easy Yesoul ride (12 min to start, 10 on days you also lift, max 25, max 3 a week, +2 minutes each ride). Never on a Send It day.
-- **Protein**: tap + Add on Home to log grams. Progress shows the weekly average, and the coach nags in the evening if you are behind.
+- **Eat today**: Home tells you what to eat for your shift block, with meal times and simple foods. Nothing to log.
 - **Accountability**: a coach line on Home and in the session review, with three voices (Mild, Drill sergeant, Brutal) in Settings. It only gets on you when you dodged: planned rest, short sleep and real soreness get a straight answer. Backing off a Send It day asks why, and "just don't feel like it" is counted. Progress opens with a weekly report card (sessions vs target, week streak, one thing to fix).
 - **Progress**: photos (front/side/back) and tape measurements come first, then an effort check, health averages and strength. The scale is optional and sits near the bottom. Photos stay on the phone and are not in the backup file.
 - **How**: two full-body workouts (A and B) alternate.
@@ -31,7 +31,7 @@ Install, open, train. No account, no server: everything is stored on your phone.
 | `exercise-database.js` | Exercises, rep ranges, workouts A and B |
 | `equipment-profiles.js` | Xceed rods and settings |
 | `coach-engine.js` | Mode picker, session builder, progression, records, weight trend |
-| `nutrition-engine.js` | Meal timing hints by shift |
+| `nutrition-engine.js` | What to eat today, by shift block |
 | `sw.js`, `manifest.webmanifest` | Install and offline support |
 
 ## Adding next year's calendar
