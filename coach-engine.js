@@ -76,6 +76,9 @@ window.SS = window.SS || {};
   // Priority muscles (set in Settings). Default is the original plan: back, shoulders, arms.
   SS.DEFAULT_PRIORITY = ['back', 'shoulders', 'arms'];
   SS.priority = SS.DEFAULT_PRIORITY.slice();
+  // Time per workout: about 2.2 minutes per set (set, rest, setup) plus 5 minutes to warm up.
+  SS.minutes = 60;
+  SS.estMinutes = list => Math.round(5 + list.reduce((s, e) => s + e.sets, 0) * 2.2);
   SS.isFocus = name => !!SS.EXERCISES[name] && SS.priority.indexOf(SS.EXERCISES[name].group) >= 0;
   SS.planSession = (mode, sessions, kneeLimit) => {
     if (mode === 'REST') return null;
@@ -83,7 +86,7 @@ window.SS = window.SS || {};
     const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'B';
     const workout = lastW === 'A' ? 'B' : 'A', t = SS.TEMPLATES[workout];
     const P = SS.priority, D = SS.DEFAULT_PRIORITY, g = n => SS.EXERCISES[n].group;
-    const adj = e => { const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
+    const adj = e => { if (P.length >= 6) return e.sets; const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
     let base = t.exercises.map(e => ({ name: e.name, sets: adj(e) }));
     if (P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
       let at = -1; base.forEach((e, i) => { if (g(e.name) === 'chest') at = i; }); base.splice(at + 1, 0, { name: 'Chest Fly', sets: 2 });
@@ -96,7 +99,21 @@ window.SS = window.SS || {};
     const seen = {};
     list = list.map(e => ({ name: SS.mapName(e.name), sets: e.sets })).filter(e => !seen[e.name] && (seen[e.name] = true));
     list = list.filter(e => SS.EXERCISES[e.name].knee < (kneeLimit || 4));
-    return { workout, label: t.label, exercises: list };
+    // Fit the time you have: trim the least important work first, never the priority lifts before the rest.
+    const isP = e => P.indexOf(g2(e.name)) >= 0, g2 = n => SS.EXERCISES[n].group;
+    let trimmed = false;
+    while (mode === 'PUSH' && SS.estMinutes(list) > SS.minutes) {
+      let k = -1;
+      for (let i = list.length - 1; i >= 0; i--) if (!isP(list[i]) && list[i].sets > 2) { k = i; break; }
+      if (k >= 0) { list[k].sets--; trimmed = true; continue; }
+      for (let i = list.length - 1; i >= 0; i--) if (!isP(list[i]) && list.length > 3) { k = i; break; }
+      if (k >= 0) { list.splice(k, 1); trimmed = true; continue; }
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].sets > 2) { k = i; break; }
+      if (k >= 0) { list[k].sets--; trimmed = true; continue; }
+      if (list.length > 3) { list.pop(); trimmed = true; continue; }
+      break;
+    }
+    return { workout, label: t.label, exercises: list, est: SS.estMinutes(list), trimmed };
   };
 
   // 4) How hard: double progression on the rod setting (per side, 5 lb steps).

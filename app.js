@@ -14,7 +14,7 @@
   const KEY = 'ss8';
   const blank = () => ({
     v: 8,
-    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal', priority: ['back', 'shoulders', 'arms'], equipment: 'xceed', setupDone: false },
+    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal', priority: ['back', 'shoulders', 'arms'], equipment: 'xceed', setupDone: false, minutes: 60 },
     readiness: {}, sessions: [], weights: [], measures: [], excuses: [], bikes: [], food: {}, overrides: {}, setups: {}, draft: null, lastBackup: null
   });
   let S;
@@ -62,7 +62,7 @@
   }
 
   // ---------- COACH VOICE ----------
-  const syncPriority = () => { SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
+  const syncPriority = () => { SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
   const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
   const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
   function coachLine(c) {
@@ -145,8 +145,8 @@
           const sett = p.setting ? SS.unit(e.name, p.setting) : 'find your setting';
           return '<div class="ex-line"><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
         }).join('');
-        mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + SS.modeName(c.mode) + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts</span></div>' +
-          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: ' + SS.priority.join(', ') + '</div>' + reasons + bikeBox(c) + '<div class="note">' + esc(m.blurb) + '</div></div>' +
+        mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + SS.modeName(c.mode) + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts · ~' + c.plan.est + ' min</span></div>' +
+          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: ' + SS.priority.join(', ') + (c.plan.trimmed ? ' · trimmed to fit your ' + SS.minutes + ' min' : '') + '</div>' + reasons + bikeBox(c) + '<div class="note">' + esc(m.blurb) + '</div></div>' +
           '<div class="mfoot"><button class="full startbtn" data-act="start">Start session</button>' + switcher + '</div></div>';
       }
     }
@@ -455,12 +455,12 @@
     const ov = Object.keys(S.overrides).sort();
     const inp = (id, label, v, type, extra) => '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" data-set="' + id + '" type="' + (type || 'text') + '" value="' + esc(v) + '" ' + (extra || '') + '>';
     const GL = [['back', 'Back'], ['shoulders', 'Shoulders'], ['arms', 'Arms'], ['chest', 'Chest'], ['legs', 'Legs'], ['core', 'Core']], pr = SS.priority;
-    const goalCard = '<div class="card wide"><h2>Your goal</h2><div class="note">Pick the muscles you want to build most (1 to 4). They go first, get an extra set, and get the star. Everything else stays in the plan.</div><div class="chips">' +
+    const goalCard = '<div class="card wide"><h2>Your goal</h2><div class="note">Pick the muscles you want to build most, as many as you like. They go first, get an extra set, and get the star. Pick all of them for an even plan with no extra emphasis. Your workout time keeps the session from running long.</div><div class="chips">' +
       GL.map(o => '<label class="chip"><input type="checkbox" data-prio="' + o[0] + '"' + (pr.indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div>' +
       '<div class="small">Starting plan: back, shoulders, arms. Change it any time. The next session uses it.</div></div>';
     $('#settings').innerHTML = '<div class="grid">' + goalCard +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
-      '<label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
+      '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
       '<div class="card"><h2>Nutrition targets</h2>' + inp('cal', 'Calories per day', s.cal, 'number', 'inputmode="numeric"') + inp('pro', 'Protein (g)', s.pro, 'number', 'inputmode="numeric"') + inp('water', 'Water (oz)', s.water, 'number', 'inputmode="numeric"') +
       '<div class="small">Start here and let your weight trend tell you whether to adjust.</div></div>' +
       '<div class="card"><h2>Schedule</h2><div class="note">' + esc(SS.SCHEDULE_TEAM || '') + ' Team calendar loaded for ' + (yrs.join(', ') || 'no years') + '.</div>' +
@@ -470,7 +470,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.14</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.15</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -500,7 +500,8 @@
     $('#modalRoot').innerHTML = '<div class="modal-bg"><div class="modal setup"><h3>Welcome to ShiftSwole</h3><div class="note">A few quick choices. You can change all of them later in Settings.</div>' +
       '<label class="f" for="wzName">Your name</label><input id="wzName" type="text" autocomplete="off">' +
       '<label class="f">Where do you train?</label>' + Object.keys(SS.PROFILES).map((k, i) => '<label class="opt"><input type="radio" name="wzEq" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span><b>' + SS.PROFILES[k].name + '</b><br><span class="small">' + SS.PROFILES[k].blurb + '</span></span></label>').join('') +
-      '<label class="f">Muscles you want to build most (1 to 4)</label><div class="chips">' + GL.map(o => '<label class="chip"><input type="checkbox" data-wzprio="' + o[0] + '"' + (['back', 'shoulders', 'arms'].indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div>' +
+      '<label class="f">Muscles you want to build most (pick any, or all)</label><div class="chips">' + GL.map(o => '<label class="chip"><input type="checkbox" data-wzprio="' + o[0] + '"' + (['back', 'shoulders', 'arms'].indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div>' +
+      '<label class="f" for="wzMinutes">Time for each workout</label><select id="wzMinutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + (n === 60 ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select>' +
       '<label class="f" for="wzTarget">Sessions per week</label><select id="wzTarget">' + [2, 3, 4, 5].map(n => '<option' + (n === 3 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
       '<label class="f" for="wzVoice">Coach voice</label><select id="wzVoice"><option value="mild" selected>Mild</option><option value="sergeant">Drill sergeant</option><option value="brutal">Brutal (swears)</option></select>' +
       '<div class="small" style="margin-top:6px">The shift calendar is the D Team rotation. Weights and logs stay on this phone.</div>' +
@@ -564,9 +565,9 @@
       case 'photodel': photoDel(+el.dataset.id); break;
       case 'wzdone': {
         const pr = Array.prototype.slice.call(document.querySelectorAll('[data-wzprio]')).filter(x => x.checked).map(x => x.dataset.wzprio);
-        if (pr.length < 1 || pr.length > 4) { const er = $('#wzErr'); if (er) { er.textContent = pr.length < 1 ? 'Pick at least one muscle group above.' : 'You picked ' + pr.length + '. Uncheck some so 4 or fewer are left.'; er.scrollIntoView({ block: 'center' }); } toast('Pick 1 to 4 muscle groups.'); break; }
+        if (pr.length < 1) { const er = $('#wzErr'); if (er) { er.textContent = 'Pick at least one muscle group above.'; er.scrollIntoView({ block: 'center' }); } toast('Pick at least one muscle group.'); break; }
         const eqEl = document.querySelector('[name=wzEq]:checked');
-        Object.assign(S.settings, { name: $('#wzName').value.trim(), equipment: eqEl ? eqEl.value : 'xceed', priority: pr, target: +$('#wzTarget').value, voice: $('#wzVoice').value, setupDone: true });
+        Object.assign(S.settings, { name: $('#wzName').value.trim(), equipment: eqEl ? eqEl.value : 'xceed', priority: pr, target: +$('#wzTarget').value, minutes: +$('#wzMinutes').value, voice: $('#wzVoice').value, setupDone: true });
         syncPriority(); save(); closeModal(); show('home'); break;
       }
       case 'protein': {
@@ -645,12 +646,12 @@
     if (t.dataset && t.dataset.prio) {
       const g = t.dataset.prio; let p = (S.settings.priority || []).slice();
       if (t.checked && p.indexOf(g) < 0) p.push(g); if (!t.checked) p = p.filter(x => x !== g);
-      if (p.length < 1 || p.length > 4) { toast(p.length < 1 ? 'Pick at least one.' : 'Pick up to 4.'); render(); return; }
+      if (p.length < 1) { toast('Pick at least one.'); render(); return; }
       S.settings.priority = p; syncPriority(); save(); toast('Goal updated. Next session uses it.'); return;
     }
     if (t.dataset && t.dataset.set) {
-      const k = t.dataset.set, num = ['goalFirst', 'goalLong', 'target', 'cal', 'pro', 'water'].includes(k);
-      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment') syncPriority(); save(); if (k === 'equipment') render();
+      const k = t.dataset.set, num = ['goalFirst', 'goalLong', 'target', 'cal', 'pro', 'water', 'minutes'].includes(k);
+      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes') syncPriority(); save(); if (k === 'equipment' || k === 'minutes') render();
     }
   });
 
