@@ -71,15 +71,17 @@ window.SS = window.SS || {};
   };
 
   // 3) Build the session for a mode. Alternates workout A / B.
+  //    PUSH = full sets, HOLD = two sets each, MIN = the template's three focus lifts, two sets each.
   SS.planSession = (mode, sessions, kneeLimit) => {
     if (mode === 'REST') return null;
     const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
     const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'B';
-    const workout = lastW === 'A' ? 'B' : 'A';
-    let names = SS.TEMPLATES[workout].exercises.filter(n => SS.EXERCISES[n].knee < (kneeLimit || 4));
-    if (mode === 'MIN') names = names.slice(0, 3);
-    const sets = mode === 'PUSH' ? 3 : 2;
-    return { workout, label: SS.TEMPLATES[workout].label, sets, exercises: names.map(name => ({ name, sets })) };
+    const workout = lastW === 'A' ? 'B' : 'A', t = SS.TEMPLATES[workout];
+    let list = mode === 'MIN'
+      ? t.min.map(name => ({ name, sets: 2 }))
+      : t.exercises.map(e => ({ name: e.name, sets: mode === 'PUSH' ? e.sets : Math.min(e.sets, 2) }));
+    list = list.filter(e => SS.EXERCISES[e.name].knee < (kneeLimit || 4));
+    return { workout, label: t.label, exercises: list };
   };
 
   // 4) How hard: double progression on the rod setting (per side, 5 lb steps).
@@ -88,7 +90,7 @@ window.SS = window.SS || {};
     sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0))).forEach(s =>
       (s.exercises || []).forEach(e => {
         const sets = (e.sets || []).filter(x => x && x.reps > 0);
-        if (e.name === name && sets.length && e.setting) out.push({ date: s.date, mode: s.mode, setting: e.setting, sets });
+        if (e.name === name && sets.length && (e.setting || (SS.EXERCISES[name] && SS.EXERCISES[name].bodyweight))) out.push({ date: s.date, mode: s.mode, setting: e.setting, sets });
       }));
     return out;
   };
@@ -96,7 +98,13 @@ window.SS = window.SS || {};
   SS.prescribe = (name, mode, sessions, today) => {
     const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1];
     const h = SS.history(name, sessions);
-    if (!h.length) return { setting: null, reps: lo + '-' + hi, note: 'First time: find a setting where about ' + Math.min(hi, lo + 4) + ' reps leaves 2 in reserve. I will build from that.' };
+    if (ex.bodyweight) {
+      if (!h.length) return { setting: null, bodyweight: true, reps: lo + '-' + hi, note: 'Slow and level. Pause 2 seconds each rep.' };
+      const last = h[h.length - 1];
+      const topped = last.sets.every(x => x.reps >= hi);
+      return { setting: null, bodyweight: true, reps: lo + '-' + hi, note: topped ? 'You topped the range. Pause 4 seconds on each rep.' : 'Beat last time: ' + last.sets.map(x => Math.min(hi, x.reps + 1)).join(' / ') + ' per side.' };
+    }
+    if (!h.length) return { setting: null, calibrate: true, reps: lo + '-' + hi, note: 'First time: a quick calibration finds your setting.' };
     const lastAny = h[h.length - 1];
     if (mode !== 'PUSH') return { setting: lastAny.setting, reps: lo + '-' + Math.round((lo + hi) / 2), note: 'Same setting as last time. Stop 2-3 reps short of failure.' };
 
@@ -104,6 +112,8 @@ window.SS = window.SS || {};
     const basis = pushes.length ? pushes[pushes.length - 1] : lastAny;
     let setting = basis.setting, reps = lo + '-' + hi, note;
     const sets = basis.sets;
+    const rirs = sets.map(s => s.rir).filter(x => x != null);
+    const avgR = rirs.length ? mean(rirs) : null, minR = rirs.length ? Math.min.apply(null, rirs) : null;
     const allHi = sets.every(s => s.reps >= hi && (s.rir == null || s.rir >= 1));
     const anyBelow = sets.some(s => s.reps < lo);
     const avg = mean(sets.map(s => s.reps));
@@ -113,10 +123,49 @@ window.SS = window.SS || {};
     if (gap > 21) { setting = SS.stepSetting(setting, -1); note = 'Back after a break. Starting one step lighter.'; }
     else if (allHi) {
       if (setting >= max) note = 'Maxed out on the rods. Slow the tempo (3 seconds down) and chase more reps.';
+      else if (minR != null && minR >= 3) { setting = SS.stepSetting(setting, +2); note = 'Far too easy: every set hit ' + hi + ' with 3+ left. Up two steps (+10 per side).'; }
       else { setting = SS.stepSetting(setting, +1); note = 'Earned it: every set hit ' + hi + '. Up one step (+5 per side), aim for ' + lo + '+ reps.'; }
     } else if (anyBelow && avg < lo - 2) { setting = SS.stepSetting(setting, -1); note = 'Last time was too heavy. Dropping one step.'; }
+    else if (!anyBelow && avgR != null && avgR >= 3 && setting < max) { setting = SS.stepSetting(setting, +1); note = 'Too light: you had about ' + Math.round(avgR) + ' reps left. Up one step.'; }
     else { note = 'Same setting. Beat last time: ' + sets.map(s => Math.min(hi, s.reps + 1)).join(' / ') + ' reps.'; }
     return { setting, reps, note };
+  };
+
+  // Calibration: you try a setting, say how many reps you got and how many were left.
+  // reps + reps-left estimates your reps-to-failure, which sets the next guess.
+  // A setting is "right" when reps-to-failure lands 2 above your rep range (that is 8-12 reps with about 2 left).
+  SS.startGuess = name => SS.EXERCISES[name].kind === 'compound' ? 30 : 15;
+  SS.calibrate = (name, tries) => {
+    const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1], eq = SS.EQUIPMENT.xceed;
+    const winLo = lo + 2, winHi = hi + 2, target = (lo + hi) / 2 + 2;
+    const t = tries[tries.length - 1], F = t.reps + t.rir, w = t.setting;
+    const verdict = F > winHi ? 'light' : F < winLo ? 'heavy' : 'right';
+    const short = verdict === 'light' ? 'too light' : verdict === 'heavy' ? 'too heavy' : 'right on';
+    if (verdict === 'right') return { status: 'locked', setting: w, F, verdict, short, message: 'Right on. Your working sets start at ' + w + ' per side, and this try counts as set 1.' };
+    let next = Math.round((w * (1 + F / 30) / (1 + target / 30)) / eq.step) * eq.step;
+    next = Math.max(eq.min, Math.min(eq.max, next));
+    if (next === w) next = SS.stepSetting(w, verdict === 'light' ? 1 : -1);
+    const seen = tries.some(x => x.setting === next);
+    const atLimit = (next === w) || (w >= eq.max && verdict === 'light') || (w <= eq.min && verdict === 'heavy');
+    if (tries.length >= 4 || seen || atLimit) {
+      const best = tries.slice().sort((a, b) => Math.abs(a.reps + a.rir - target) - Math.abs(b.reps + b.rir - target))[0];
+      return { status: 'locked', setting: best.setting, F, verdict, short, message: 'Close enough. Starting at ' + best.setting + ' per side. The next sessions will fine-tune it.' };
+    }
+    return { status: 'next', setting: next, F, verdict, short, message: 'That was ' + short + ' (you had about ' + F + ' reps in you). Next try: ' + next + ' per side.' };
+  };
+
+  // Effort verdict for one exercise in a PUSH session. Hold and minimum sessions are held back on purpose.
+  SS.verdict = (name, entry, mode) => {
+    const ex = SS.EXERCISES[name], lo = ex.range[0];
+    const sets = (entry.sets || []).filter(s => s.reps > 0);
+    if (ex.bodyweight || !sets.length) return { key: 'na', label: 'Logged', text: 'Logged.' };
+    if (mode && mode !== 'PUSH') return { key: 'plan', label: 'On plan', text: 'Effort held back on purpose today.' };
+    const rirs = sets.map(s => s.rir).filter(x => x != null);
+    if (!rirs.length) return { key: 'na', label: 'No rating', text: 'Log reps left to get a verdict.' };
+    const avgR = mean(rirs), meanReps = mean(sets.map(s => s.reps));
+    if (meanReps < lo || sets.filter(s => s.reps < lo).length >= 2) return { key: 'heavy', label: 'Too heavy', text: 'Reps fell below ' + lo + '. Drop a step next time.' };
+    if (avgR >= 3) return { key: 'light', label: 'Too light', text: 'You had about ' + Math.round(avgR) + ' reps left on average. Add resistance next time.' };
+    return { key: 'right', label: 'Right on', text: 'Effort is in the productive zone.' };
   };
 
   // Strength index in total lb (rods are nominal, so treat it as an index, not true pounds).

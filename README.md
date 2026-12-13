@@ -8,6 +8,9 @@ Install, open, train. No account, no server: everything is stored on your phone.
 
 - **When**: your D Team calendar (`schedule-data.js`) gives today's shift and where you are in the block. Eves mornings and the middle days off are your push days. Mids and Days weeks are hold days. The first day off after nights is rest.
 - **How hard**: four modes. `PUSH` tries to add reps or one rod step, `HOLD` repeats last settings and stops 2-3 reps short, `MIN` is three lifts and two sets, `REST` is recovery. A 10-second check-in (sleep, energy, soreness) can only turn the dial down.
+- **The plan**: two workouts, A and B, built around bigger arms, shoulders and a stable back (starred lifts), with chest, hips, legs and core still in. A MIN day is just the three most important starred lifts.
+- **Not too light, not too heavy**: the first time you do a lift, a short calibration (up to 4 tries) finds your rod setting from reps done and reps left. After every push-day lift you get a verdict: Right on, Too light or Too heavy, and the next setting. Far too easy jumps two steps.
+- **Progress**: photos (front/side/back) and tape measurements come first, then an effort check, health averages and strength. The scale is optional and sits near the bottom. Photos stay on the phone and are not in the backup file.
 - **How**: two full-body workouts (A and B) alternate. Exercises that load the knee carry a reminder to stop if it gets sore.
 - **Progression**: double progression on the Bowflex Xceed rod setting (steps of 5 lb per side). Hit the top of the rep range on every set with a rep in reserve and the next push session goes up one step.
 
