@@ -1,1 +1,44 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShiftSwole V7 Fold Edition</title><style>body{margin:0;background:#0f1115;color:#fff;font-family:Segoe UI,sans-serif;padding-bottom:80px}.header{display:flex;gap:15px;align-items:center;padding:15px}.grid{display:grid;grid-template-columns:1fr;gap:12px;padding:10px}.card{background:#1b1f27;border-radius:16px;padding:15px}.mission{background:linear-gradient(135deg,#2e7d32,#1b5e20)}input,select,button{width:100%;padding:12px;margin:6px 0;background:#2c313c;color:#fff;border:none;border-radius:8px}button{background:#1976d2}.screen{display:none}.active{display:block}.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#16191f}.nav button{background:none;color:#fff}.stat{font-size:28px;color:#4caf50;font-weight:bold}.small{font-size:12px;color:#bbb}@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}</style></head><body><div class='header'><img src='shiftswole-logo.png' style='height:64px'><div><h1>ShiftSwole V7</h1><div class='small'>Fold Optimized</div></div></div><div id='home' class='screen active'><div class='grid'><div class='card mission'><h2>Today's Mission</h2><h1 id='routineName'></h1><div id='routineExercises'></div><button onclick='completeWorkout()'>Complete Workout</button></div><div class='card'><h3>Workout Streak</h3><div id='streak' class='stat'>0</div><h4>Next Exercise</h4><div id='nextExercise'></div></div><div class='card'><h3>Shift Status</h3><select id='shiftType'><option>Off Day</option><option>8 Hour Shift</option><option>12 Hour Shift</option></select><div id='foodRec'></div></div><div class='card'><h3>Nutrition</h3><input id='calories' type='number'><input id='protein' type='number'><input id='water' type='number'><button onclick='saveNutrition()'>Save Goals</button></div></div></div><div id='workout' class='screen'><div class='grid'><div class='card'><h2 id='exerciseName'></h2><p id='exerciseProgress'></p><p id='setup'></p><p id='tips'></p><p>Recommended Weight: <span id='recommended'>120</span></p></div><div class='card'><input id='weightInput' placeholder='Weight'><input id='set1' placeholder='Set 1'><input id='set2' placeholder='Set 2'><input id='set3' placeholder='Set 3'><button onclick='saveExercise()'>Save Exercise</button><div id='saveMsg'></div></div></div></div><div id='progress' class='screen'><div class='grid'><div class='card'><h2>Progress</h2><div>Goal Weight: <span id='goalWeight'>220</span></div><div>Streak: <span id='streak2'>0</span></div></div><div class='card'><h3>Workout History</h3><div id='history'></div></div><div class='card'><h3>Personal Records</h3><div id='prs'>Bench Press PR: Coming Soon</div></div></div></div><div id='settings' class='screen'><div class='grid'><div class='card'><h2>Settings</h2><input id='userName' placeholder='Name'><input id='goalInput' placeholder='Goal Weight'><button onclick='saveSettings()'>Save Settings</button><button onclick='resetAll()'>Reset Data</button></div><div class='card'><h3>Equipment</h3><select><option>Bowflex Xceed</option><option>Bowflex Blaze</option><option>Bowflex PR1000</option><option>Dumbbells</option><option>Cable Machine</option></select><p class='small'>Future equipment profile system.</p></div></div></div><div class='nav'><button onclick="showScreen('home')">Home</button><button onclick="showScreen('workout')">Workout</button><button onclick="showScreen('progress')">Progress</button><button onclick="showScreen('settings')">Settings</button></div><script>const db={'Bench Press':{seat:'1',pulley:'Bench Setup',tips:'Chest up, shoulders back'},'Shoulder Press':{seat:'2',pulley:'Shoulder Setup',tips:'Core tight'},'Chest Fly':{seat:'1',pulley:'Fly Setup',tips:'Slow stretch'},'Tricep Pushdown':{seat:'Standing',pulley:'Upper',tips:'Elbows tucked'},'Lat Pulldown':{seat:'1',pulley:'Upper',tips:'Pull elbows down'},'Seated Row':{seat:'3',pulley:'Lower',tips:'Lead with elbows'},'Reverse Fly':{seat:'2',pulley:'Rear Delt',tips:'Squeeze upper back'},'Bicep Curl':{seat:'Standing',pulley:'Low',tips:'No swinging'}};const plans=[{name:'Push',ex:['Bench Press','Shoulder Press','Chest Fly','Tricep Pushdown']},{name:'Pull',ex:['Lat Pulldown','Seated Row','Reverse Fly','Bicep Curl']},{name:'Full Body',ex:['Bench Press','Lat Pulldown','Shoulder Press','Seated Row']}];let p=+localStorage.planIndex||0,e=+localStorage.exIndex||0;function showScreen(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active')}function render(){let plan=plans[p],ex=plan.ex[e],d=db[ex];routineName.textContent=plan.name;routineExercises.innerHTML=plan.ex.join('<br>');nextExercise.textContent=ex;exerciseName.textContent=ex;exerciseProgress.textContent=(e+1)+' of '+plan.ex.length;setup.textContent='Seat '+d.seat+' | '+d.pulley;tips.textContent=d.tips;history.innerHTML=(JSON.parse(localStorage.history||'[]')).join('<br>');}function completeWorkout(){p=(p+1)%plans.length;e=0;localStorage.planIndex=p;localStorage.exIndex=0;let s=(+localStorage.streak||0)+1;localStorage.streak=s;streak.textContent=s;streak2.textContent=s;render()}function saveExercise(){let ex=plans[p].ex[e];let h=JSON.parse(localStorage.history||'[]');h.unshift(new Date().toLocaleDateString()+' - '+ex);localStorage.history=JSON.stringify(h.slice(0,30));if(e<plans[p].ex.length-1){e++;localStorage.exIndex=e;}saveMsg.textContent='Saved';render()}function saveNutrition(){localStorage.cal=calories.value;localStorage.pro=protein.value;localStorage.water=water.value}function saveSettings(){localStorage.goal=goalInput.value;goalWeight.textContent=goalInput.value}function resetAll(){localStorage.clear();location.reload()}shiftType?.addEventListener('change',()=>{foodRec.textContent=shiftType.value==='12 Hour Shift'?'Protein shakes, jerky, fruit':'High protein whole foods'});window.onload=()=>{calories.value=localStorage.cal||2400;protein.value=localStorage.pro||220;water.value=localStorage.water||128;goalWeight.textContent=localStorage.goal||220;streak.textContent=localStorage.streak||0;streak2.textContent=localStorage.streak||0;foodRec.textContent='High protein whole foods';render();};</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ShiftSwole">
+<title>ShiftSwole V8</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="header">
+  <img src="logo-128.png" alt="ShiftSwole">
+  <div><h1>ShiftSwole V8</h1><div class="small" id="hdrDate"></div></div>
+</div>
+
+<div id="home" class="screen active"></div>
+<div id="train" class="screen"></div>
+<div id="progress" class="screen"></div>
+<div id="settings" class="screen"></div>
+
+<div class="nav" id="nav">
+  <button data-nav="home">Home</button>
+  <button data-nav="train">Train</button>
+  <button data-nav="progress">Progress</button>
+  <button data-nav="settings">Settings</button>
+</div>
+<div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
+
+<script src="schedule-data.js"></script>
+<script src="schedule-engine.js"></script>
+<script src="exercise-database.js"></script>
+<script src="equipment-profiles.js"></script>
+<script src="coach-engine.js"></script>
+<script src="nutrition-engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

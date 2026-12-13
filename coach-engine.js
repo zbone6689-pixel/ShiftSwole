@@ -1,0 +1,170 @@
+// coach-engine.js
+// Answers the three questions: WHEN to train, HOW to train, HOW HARD.
+//   Session modes (hardest to easiest): PUSH > HOLD > MIN > REST
+//   PUSH = try to add reps or resistance.  HOLD = same settings, stop 2-3 reps short.
+//   MIN  = three key lifts, two sets, about 15-20 minutes.  REST = recover (walk or easy bike).
+// Pure functions only. Sessions are { date:'YYYY-MM-DD', mode, workout:'A'|'B', kneeAfter, exercises:[{name, setting, sets:[{reps, rir}]}] }.
+window.SS = window.SS || {};
+(function (SS) {
+  const LEVELS = ['REST', 'MIN', 'HOLD', 'PUSH'];
+  SS.LEVELS = LEVELS;
+  SS.KNEE_LABELS = ['Fine', 'Sore', 'Swollen', 'Bad'];
+  SS.MODE_INFO = {
+    PUSH: { title: 'Push', blurb: 'Go for progress. Add reps or one rod step where earned.' },
+    HOLD: { title: 'Hold', blurb: 'Same settings as last time. Stop 2-3 reps short of failure.' },
+    MIN:  { title: 'Minimum', blurb: 'Three key lifts, two sets. In and out in about 15-20 minutes.' },
+    REST: { title: 'Rest', blurb: 'No lifting today. Easy walk or spin bike if you feel like it.' }
+  };
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+  // 1) What the calendar alone says about today.
+  SS.baseMode = date => {
+    const run = SS.runInfo(date), t = run.type, we = date.getDay() === 0 || date.getDay() === 6;
+    if (t === 'U') return { mode: 'HOLD', why: 'No schedule is loaded for this date, so I am keeping it moderate.' };
+    if (t === 'E') return { mode: 'PUSH', why: 'Eves leave your whole morning free. This is your best training window.' };
+    if (t === 'M') return we
+      ? { mode: 'MIN', why: 'Weekend night shift starts at 6:30 PM. Keep it short.' }
+      : { mode: 'HOLD', why: 'Mids week: keep your settings and protect your sleep.' };
+    if (t === 'D') return we
+      ? { mode: 'REST', why: 'Twelve-hour day shift. Rest or take a walk.' }
+      : { mode: 'HOLD', why: 'Days week: a short session after work at your current settings.' };
+    // Off day
+    if (run.prevType === 'M' && run.idx === 0)
+      return { mode: 'REST', why: 'First day off after nights. Sleep and recover.' };
+    if (run.idx === run.len - 1 && (run.nextType === 'M' || run.nextType === 'D'))
+      return { mode: 'HOLD', why: 'Last day off before ' + SS.NAMES[run.nextType] + '. Keep it light and set up your sleep.' };
+    return { mode: 'PUSH', why: 'Day off and recovered. Good day to push.' };
+  };
+
+  // 2) Adjust for spacing between sessions and how you feel.
+  // ctx: { date, sessions, readiness:{sleep,energy,sore,knee}, target }
+  SS.decide = ctx => {
+    const date = ctx.date, r = ctx.readiness || {}, target = ctx.target || 3;
+    const sessions = ctx.sessions || [];
+    const base = SS.baseMode(date);
+    let level = LEVELS.indexOf(base.mode);
+    const reasons = [base.why];
+    const dates = new Set(sessions.map(s => s.date));
+    const key = n => SS.ymd(SS.addDays(date, n));
+    let last7 = 0;
+    for (let i = 1; i <= 6; i++) if (dates.has(key(-i))) last7++;
+
+    if (dates.has(key(-1)) && dates.has(key(-2))) { level = 0; reasons.push('You trained the last two days. Take today off.'); }
+    else if (dates.has(key(-1)) && level === 3) { level = 2; reasons.push('You trained yesterday, so no back-to-back push day.'); }
+    if (last7 >= target && level > 0) { level = 0; reasons.push('You already have ' + last7 + ' sessions in the last 6 days (target ' + target + ' a week).'); }
+
+    let pen = 0;
+    if (r.sleep != null) {
+      if (r.sleep < 5) { pen += 2; reasons.push('Under 5 hours of sleep.'); }
+      else if (r.sleep < 6) { pen += 1; reasons.push('Under 6 hours of sleep.'); }
+    }
+    if (r.energy != null && r.energy <= 2) { pen += 1; reasons.push('Low energy.'); }
+    if (r.sore != null && r.sore >= 4) { pen += 1; reasons.push('Very sore.'); }
+    if (pen) level = Math.max(0, level - pen);
+
+    let kneeLimit = 4; // exercises with knee load >= kneeLimit are removed
+    if (r.knee >= 3) { kneeLimit = 1; level = Math.min(level, 1); reasons.push('Knee is bad. Upper body only, minimum session at most.'); }
+    else if (r.knee === 2) { kneeLimit = 1; reasons.push('Knee is swollen. All leg work is removed today.'); }
+    else if (r.knee === 1) { kneeLimit = 2; reasons.push('Knee is sore. Leg extensions are removed today.'); }
+
+    return { mode: LEVELS[level], base: base.mode, reasons, kneeLimit };
+  };
+
+  // 3) Build the session for a mode. Alternates workout A / B.
+  SS.planSession = (mode, sessions, kneeLimit) => {
+    if (mode === 'REST') return null;
+    const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
+    const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'B';
+    const workout = lastW === 'A' ? 'B' : 'A';
+    let names = SS.TEMPLATES[workout].exercises.filter(n => SS.EXERCISES[n].knee < (kneeLimit || 4));
+    if (mode === 'MIN') names = names.slice(0, 3);
+    const sets = mode === 'PUSH' ? 3 : 2;
+    return { workout, label: SS.TEMPLATES[workout].label, sets, exercises: names.map(name => ({ name, sets })) };
+  };
+
+  // 4) How hard: double progression on the rod setting (per side, 5 lb steps).
+  SS.history = (name, sessions) => {
+    const out = [];
+    sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0))).forEach(s =>
+      (s.exercises || []).forEach(e => {
+        const sets = (e.sets || []).filter(x => x && x.reps > 0);
+        if (e.name === name && sets.length && e.setting) out.push({ date: s.date, mode: s.mode, setting: e.setting, sets });
+      }));
+    return out;
+  };
+
+  SS.prescribe = (name, mode, sessions, today) => {
+    const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1];
+    const h = SS.history(name, sessions);
+    if (!h.length) return { setting: null, reps: lo + '-' + hi, note: 'First time: find a setting where about ' + Math.min(hi, lo + 4) + ' reps leaves 2 in reserve. I will build from that.' };
+    const lastAny = h[h.length - 1];
+    if (mode !== 'PUSH') return { setting: lastAny.setting, reps: lo + '-' + Math.round((lo + hi) / 2), note: 'Same setting as last time. Stop 2-3 reps short of failure.' };
+
+    const pushes = h.filter(x => x.mode === 'PUSH');
+    const basis = pushes.length ? pushes[pushes.length - 1] : lastAny;
+    let setting = basis.setting, reps = lo + '-' + hi, note;
+    const sets = basis.sets;
+    const allHi = sets.every(s => s.reps >= hi && (s.rir == null || s.rir >= 1));
+    const anyBelow = sets.some(s => s.reps < lo);
+    const avg = mean(sets.map(s => s.reps));
+    const gap = SS.daysBetween(SS.parseYmd(basis.date), today);
+    const max = SS.EQUIPMENT.xceed.max;
+
+    if (gap > 21) { setting = SS.stepSetting(setting, -1); note = 'Back after a break. Starting one step lighter.'; }
+    else if (allHi) {
+      if (setting >= max) note = 'Maxed out on the rods. Slow the tempo (3 seconds down) and chase more reps.';
+      else { setting = SS.stepSetting(setting, +1); note = 'Earned it: every set hit ' + hi + '. Up one step (+5 per side), aim for ' + lo + '+ reps.'; }
+    } else if (anyBelow && avg < lo - 2) { setting = SS.stepSetting(setting, -1); note = 'Last time was too heavy. Dropping one step.'; }
+    else { note = 'Same setting. Beat last time: ' + sets.map(s => Math.min(hi, s.reps + 1)).join(' / ') + ' reps.'; }
+    return { setting, reps, note };
+  };
+
+  // Strength index in total lb (rods are nominal, so treat it as an index, not true pounds).
+  SS.e1rm = (perSide, reps) => Math.round(perSide * 2 * (1 + reps / 30));
+  SS.bestSet = sets => sets.reduce((b, s) => (!b || s.reps > b.reps ? s : b), null);
+
+  // Best strength index per exercise, and which logged entries set a record.
+  SS.records = sessions => {
+    const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
+    const best = {}, prs = [];
+    sorted.forEach(s => (s.exercises || []).forEach(e => {
+      (e.sets || []).forEach(set => {
+        if (!(set.reps > 0) || !e.setting) return;
+        const v = SS.e1rm(e.setting, set.reps);
+        if (!best[e.name] || v > best[e.name].value) {
+          if (best[e.name]) prs.push({ name: e.name, date: s.date, value: v, setting: e.setting, reps: set.reps });
+          best[e.name] = { value: v, date: s.date, setting: e.setting, reps: set.reps };
+        }
+      });
+    }));
+    return { best, prs };
+  };
+
+  // Weight trend: 7-day average, rate per week, and advice.
+  SS.weightStats = (weights, today, goal) => {
+    const w = weights.slice().sort((a, b) => a.date.localeCompare(b.date));
+    if (!w.length) return null;
+    const lastDate = SS.parseYmd(w[w.length - 1].date);
+    const recent = w.filter(x => SS.daysBetween(SS.parseYmd(x.date), lastDate) <= 6);
+    const avg7 = mean(recent.map(x => x.lb));
+    const win = w.filter(x => SS.daysBetween(SS.parseYmd(x.date), lastDate) <= 28);
+    let rate = null;
+    if (win.length >= 4) {
+      const t0 = SS.parseYmd(win[0].date);
+      const xs = win.map(x => SS.daysBetween(t0, SS.parseYmd(x.date))), ys = win.map(x => x.lb);
+      const span = xs[xs.length - 1] - xs[0];
+      if (span >= 10) {
+        const mx = mean(xs), my = mean(ys);
+        const num = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0), den = xs.reduce((s, x) => s + (x - mx) * (x - mx), 0);
+        if (den > 0) rate = (num / den) * 7;
+      }
+    }
+    let advice;
+    if (rate == null) advice = 'Weigh in a few mornings a week. The trend needs about two weeks of data.';
+    else if (rate > 0.3) advice = 'Trending up about ' + rate.toFixed(1) + ' lb a week. Check portions, or give it another week before changing anything.';
+    else if (-rate < 0.5) advice = 'Losing under 0.5 lb a week. If it holds another week, trim about 150 kcal or add an easy 20 minute bike on off days.';
+    else if (-rate > 2.5) advice = 'Dropping over 2.5 lb a week. Add about 150 kcal to protect muscle and recovery.';
+    else advice = 'On track at about ' + (-rate).toFixed(1) + ' lb a week.';
+    return { start: w[0].lb, latest: w[w.length - 1].lb, avg7, rate, advice, count: w.length };
+  };
+})(window.SS);
