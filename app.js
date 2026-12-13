@@ -478,7 +478,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.17</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.18</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -578,6 +578,12 @@
         Object.assign(S.settings, { name: $('#wzName').value.trim(), equipment: eqEl ? eqEl.value : 'xceed', priority: pr, target: +$('#wzTarget').value, minutes: +$('#wzMinutes').value, voice: $('#wzVoice').value, setupDone: true });
         syncPriority(); save(); closeModal(); show('home'); break;
       }
+      case 'updateapp': {
+        toast('Updating...');
+        (navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([])).then(rs => Promise.all(rs.map(r => r.unregister())))
+          .then(() => window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : null).then(() => location.reload());
+        break;
+      }
       case 'theme': S.settings.theme = el.dataset.t; applyTheme(); save(); render(); break;
       case 'protein': {
         const ymd = SS.ymd(todayDate());
@@ -672,6 +678,11 @@
   show('home');
   if (!S.settings.setupDone) showSetup();
   setInterval(() => { if (screen === 'home' && !document.activeElement.matches('input,select,textarea')) render(); }, 60000);
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    const had = !!navigator.serviceWorker.controller; let reloaded = false;
+    // When a new version takes over, reload once so you see it right away (never while a workout is in progress).
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded && !S.draft) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(r => { r.update(); }).catch(() => { });
+  }
   window.__ss = { get state() { return S; }, show, render };
 })();
