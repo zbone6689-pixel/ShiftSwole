@@ -62,6 +62,8 @@
   }
 
   // ---------- HOME ----------
+  // One-screen layout: the page itself never scrolls. Every card has a fixed footprint and
+  // the mission card scrolls inside itself when the exercise list is long.
   function renderHome() {
     const n = now(), c = ctx(), t = SS.typeOf(c.today), run = SS.runInfo(c.today);
     const times = SS.isWorkType(t) ? SS.shiftTimes(c.today, t) : null;
@@ -71,81 +73,79 @@
     else if (ns) { const h = (ns.start - n) / 36e5; status = 'Next shift: ' + SS.NAMES[ns.type] + ' ' + (h < 24 ? 'in ' + Math.floor(h) + 'h ' + Math.round((h % 1) * 60) + 'm' : fmtDay(ns.start) + ' ' + fmtTime(ns.start)); }
     const yT = SS.typeOf(SS.addDays(c.today, -1));
     const sleepNote = yT === 'M' && n.getHours() < 15 ? '<div class="banner">Coming off a night shift. Sleep first. This plan is for after you wake up.</div>' : '';
-    const noSched = t === 'U' ? '<div class="banner">No schedule is loaded for this date. Use "Change" to set today, or add next year\'s calendar (see README).</div>' : '';
+    const noSched = t === 'U' ? '<div class="banner">No schedule is loaded for this date. Tap "Change" to set today, or add next year\'s calendar (see README).</div>' : '';
     const blockLine = t === 'U' ? '' : SS.NAMES[t] + (run.len > 1 ? ' · day ' + (run.idx + 1) + ' of ' + run.len : '');
     const weekend = c.today.getDay() === 0 || c.today.getDay() === 6;
+    const label = t === 'O' ? 'Day off' : t === 'U' ? 'No schedule' : SS.NAMES[t];
+
+    // today
+    const todayCard = '<div class="card c-today"><div class="tscroll"><div class="row" style="align-items:flex-start;gap:8px"><div style="flex:1;min-width:0">' +
+      '<div class="big">' + label + '</div>' +
+      '<div class="note">' + esc(blockLine) + (times ? ' · ' + fmtTime(times.start) + ' to ' + fmtTime(times.end) : '') + '</div>' +
+      (status ? '<div class="note"><b>' + esc(status) + '</b></div>' : '') +
+      '<div class="note">' + esc(SS.trainWindow(c.today)) + '</div></div>' +
+      '<div class="col-r">' + typeChip(t) + '<button class="ghost tiny" data-act="dayedit" data-d="' + c.ymd + '">Change</button></div></div>' + sleepNote + noSched + '</div></div>';
 
     // check-in
     const r = c.r, complete = r.sleep != null && r.energy != null && r.sore != null;
-    let checkin;
-    if (complete && !editCheckin) {
-      checkin = '<div class="card"><h3>Check-in</h3><div class="note">Sleep ' + r.sleep + 'h · Energy ' + r.energy + '/5 · Soreness ' + r.sore + '/5</div><button class="ghost" data-act="editcheckin">Edit</button></div>';
-    } else {
-      checkin = '<div class="card"><h3>Quick check-in (10 seconds)</h3>' +
-        '<div class="small">Hours of sleep</div>' + chips('sleep', [['Under 5', 4], ['5', 5], ['6', 6], ['7', 7], ['8+', 8]], r.sleep) +
-        '<div class="small">Energy (1 low, 5 great)</div>' + chips('energy', [['1', 1], ['2', 2], ['3', 3], ['4', 4], ['5', 5]], r.energy) +
-        '<div class="small">Soreness (1 none, 5 wrecked)</div>' + chips('sore', [['1', 1], ['2', 2], ['3', 3], ['4', 4], ['5', 5]], r.sore) + '</div>';
-    }
+    const sel = (f, ph, opts, cur) => '<select data-ready="' + f + '" aria-label="' + ph + '"><option value="">' + ph + '</option>' +
+      opts.map(o => '<option value="' + o[1] + '"' + (cur === o[1] ? ' selected' : '') + '>' + o[0] + '</option>').join('') + '</select>';
+    const checkin = complete && !editCheckin
+      ? '<div class="card c-ci"><div class="row"><span class="note" style="flex:1">Check-in: sleep ' + r.sleep + 'h · energy ' + r.energy + '/5 · sore ' + r.sore + '/5</span><button class="ghost tiny" style="flex:0 0 auto" data-act="editcheckin">Edit</button></div></div>'
+      : '<div class="card c-ci"><div class="small" style="margin-bottom:4px">Quick check-in: how are you today?</div><div class="ci-sel">' +
+        sel('sleep', 'Sleep', [['Under 5 hrs', 4], ['5 hrs', 5], ['6 hrs', 6], ['7 hrs', 7], ['8+ hrs', 8]], r.sleep) +
+        sel('energy', 'Energy', [['1 · low', 1], ['2', 2], ['3', 3], ['4', 4], ['5 · great', 5]], r.energy) +
+        sel('sore', 'Soreness', [['1 · none', 1], ['2', 2], ['3', 3], ['4', 4], ['5 · wrecked', 5]], r.sore) + '</div></div>';
 
     // mission
     let mission;
     const m = SS.MODE_INFO[c.mode];
+    const switcher = '<div class="switch"><span class="small">Switch:</span>' +
+      ['PUSH', 'HOLD', 'MIN', 'REST'].filter(x => x !== c.mode).map(x => '<button class="ghost tiny" data-act="mode" data-v="' + x + '">' + SS.MODE_INFO[x].title + '</button>').join('') +
+      (modeOverride ? '<button class="ghost tiny" data-act="mode" data-v="">Auto</button>' : '') + '</div>';
     if (S.draft) {
-      mission = '<div class="card mission ' + S.draft.mode + '"><h2>Session in progress</h2><div class="note">' + esc(S.draft.label) + ' · ' + S.draft.mode + '</div><button class="full" data-act="gotrain">Resume</button></div>';
+      mission = '<div class="card c-mission mission ' + S.draft.mode + '"><div class="mhead"><span class="badge m-' + S.draft.mode + '">' + S.draft.mode + '</span> <b>Session in progress</b></div>' +
+        '<div class="mscroll"><div class="note">' + esc(S.draft.label) + '</div></div><div class="mfoot"><button class="full" data-act="gotrain">Resume</button></div></div>';
     } else if (c.done) {
       const names = c.done.exercises.map(e => e.name).join(', ');
-      mission = '<div class="card mission PUSH"><h2>Done for today</h2><div class="note">' + esc(c.done.workout ? 'Workout ' + c.done.workout : 'Session') + ' · ' + c.done.mode + ' · ' + esc(names) + '</div></div>';
+      mission = '<div class="card c-mission mission PUSH"><div class="mhead"><b>Done for today</b></div><div class="mscroll"><div class="note">' + esc(c.done.workout ? 'Workout ' + c.done.workout : 'Session') + ' · ' + c.done.mode + '</div><div class="note">' + esc(names) + '</div></div></div>';
     } else {
       const reasons = '<ul class="reasons">' + c.d.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-      const switcher = '<div class="small" style="margin-top:8px">Not feeling it? Switch to:</div><div class="chips">' +
-        ['PUSH', 'HOLD', 'MIN', 'REST'].filter(x => x !== c.mode).map(x => '<button data-act="mode" data-v="' + x + '">' + SS.MODE_INFO[x].title + '</button>').join('') +
-        (modeOverride ? '<button data-act="mode" data-v="">Back to auto</button>' : '') + '</div>';
       if (c.mode === 'REST' || !c.plan) {
-        mission = '<div class="card mission REST"><span class="badge m-REST">REST</span><h2 style="margin-top:6px">' + m.title + ' day</h2><div class="note">' + esc(m.blurb) + '</div>' + reasons + switcher + '</div>';
+        mission = '<div class="card c-mission mission REST"><div class="mhead"><span class="badge m-REST">REST</span> <b>' + m.title + ' day</b></div>' +
+          '<div class="mscroll"><div class="note">' + esc(m.blurb) + '</div>' + reasons + '</div><div class="mfoot">' + switcher + '</div></div>';
       } else {
         const lines = c.plan.exercises.map(e => {
           const p = SS.prescribe(e.name, c.mode, S.sessions, c.today);
           const sett = p.setting ? p.setting + '/side' : 'find your setting';
           return '<div class="ex-line"><b>' + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
         }).join('');
-        mission = '<div class="card mission ' + c.mode + '"><span class="badge m-' + c.mode + '">' + c.mode + '</span> <span class="small">' + esc(c.plan.label) + ' · ' + c.plan.exercises.length + ' lifts</span>' +
-          '<h2 style="margin-top:6px">Today\'s mission</h2><div class="note">' + esc(m.blurb) + '</div>' + reasons + lines +
-          '<button class="full" style="margin-top:10px;background:#fff;color:#111;font-weight:700" data-act="start">Start session</button>' + switcher + '</div>';
+        mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + c.mode + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts</span></div>' +
+          '<div class="mscroll">' + lines + reasons + '<div class="note">' + esc(m.blurb) + '</div></div>' +
+          '<div class="mfoot"><button class="full startbtn" data-act="start">Start session</button>' + switcher + '</div></div>';
       }
     }
 
-    // week strip
+    // next 7 days
     const strip = SS.strip(c.today, 7).map(x => {
       const has = S.sessions.some(s => s.date === x.ymd);
       return '<div class="day ' + (x.ymd === c.ymd ? 'today ' : '') + (x.over ? 'over' : '') + '" data-act="dayedit" data-d="' + x.ymd + '">' + WD[x.date.getDay()] +
         '<div class="n">' + x.date.getDate() + '</div><span class="t t-' + x.type + '">' + (x.type === 'U' ? '?' : x.type) + '</span><div class="dot ' + (has ? '' : 'none') + '"></div></div>';
     }).join('');
+    const stripCard = '<div class="card c-strip"><div class="strip">' + strip + '</div></div>';
 
-    // this week + consistency
+    // week count + fuel (scrolls inside if long)
     const last7 = S.sessions.filter(s => { const dd = SS.daysBetween(SS.parseYmd(s.date), c.today); return dd >= 0 && dd <= 6; }).length;
+    const fuelCard = '<div class="card c-fuel"><div class="fscroll"><div class="row" style="align-items:flex-start;gap:10px"><div style="flex:0 0 78px"><div class="stat">' + last7 + '/' + S.settings.target + '</div><div class="small">sessions, 7 days</div></div>' +
+      '<div style="min-width:0"><b>Fuel</b> <span class="small">' + S.settings.cal + ' kcal · ' + S.settings.pro + ' g protein · ' + S.settings.water + ' oz</span><div class="note">' + esc(SS.mealHint(t, weekend)) + '</div></div></div>' + backupNag() + '</div></div>';
 
-
-    $('#home').innerHTML = '<div class="grid">' +
-      '<div class="card wide"><div class="row" style="align-items:flex-start"><div style="flex:2"><div class="small">' + fmtDay(c.today) + '</div><div class="big">' + (t === 'O' ? 'Day off' : t === 'U' ? 'No schedule' : SS.NAMES[t]) + '</div>' +
-      '<div class="note">' + esc(blockLine) + (times ? ' · ' + fmtTime(times.start) + ' to ' + fmtTime(times.end) : '') + '</div>' +
-      (status ? '<div class="note"><b>' + esc(status) + '</b></div>' : '') +
-      '<div class="note">Train: ' + esc(SS.trainWindow(c.today)) + '</div></div><div style="flex:0 0 auto">' + typeChip(t) + '</div></div>' +
-      '<button class="ghost" style="margin-top:8px" data-act="dayedit" data-d="' + c.ymd + '">Change today (swap, overtime, vacation)</button></div>' +
-      (sleepNote || noSched ? '<div class="wide">' + sleepNote + noSched + '</div>' : '') +
-      checkin + mission +
-      '<div class="card wide"><h3>Next 7 days</h3><div class="strip">' + strip + '</div><div class="small">Red Mids · Blue Days · Yellow Eves · Gray Off. Tap a day to change it.</div></div>' +
-      nut(last7, t, weekend) +
-      backupNag() + '</div>';
-  }
-  function nut(last7, t, weekend) {
-    return '<div class="card wide"><div class="row" style="align-items:flex-start"><div style="flex:0 0 96px"><div class="stat">' + last7 + '/' + S.settings.target + '</div><div class="small">sessions, last 7 days</div></div>' +
-      '<div><b>Fuel</b> <span class="small">' + S.settings.cal + ' kcal · ' + S.settings.pro + ' g protein · ' + S.settings.water + ' oz</span><div class="note">' + esc(SS.mealHint(t, weekend)) + '</div></div></div></div>';
+    $('#home').innerHTML = '<div class="home-wrap">' + todayCard + checkin + mission + stripCard + fuelCard + '</div>';
   }
   function backupNag() {
     if (!S.sessions.length) return '';
     const last = S.lastBackup ? SS.daysBetween(SS.parseYmd(S.lastBackup), todayDate()) : 999;
     if (last < 14) return '';
-    return '<div class="card wide"><h3>Back up your data</h3><div class="note">Your logs live only on this phone. Export a backup so a cleared browser does not wipe them.</div><button data-act="export">Export backup</button></div>';
+    return '<div class="note" style="margin-top:6px"><b>Back up your data.</b> Logs live only on this phone. <button class="ghost tiny" data-act="export">Export backup</button></div>';
   }
 
   // ---------- TRAIN ----------
@@ -290,6 +290,7 @@
   // ---------- navigation / rendering ----------
   function show(id) {
     screen = id;
+    document.body.classList.toggle('home-mode', id === 'home');
     document.querySelectorAll('.screen').forEach(x => x.classList.toggle('active', x.id === id));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
     render(); window.scrollTo(0, 0);
@@ -373,6 +374,11 @@
         } catch (e) { toast('That file is not a ShiftSwole backup.'); }
       };
       rd.readAsText(f); return;
+    }
+    if (t.dataset && t.dataset.ready) {
+      const ymd = SS.ymd(todayDate()); S.readiness[ymd] = S.readiness[ymd] || {};
+      if (t.value === '') delete S.readiness[ymd][t.dataset.ready]; else S.readiness[ymd][t.dataset.ready] = +t.value;
+      editCheckin = false; modeOverride = null; save(); render(); return;
     }
     if (t.dataset && t.dataset.in === 'rir' && d) { d.ex[+t.dataset.i].sets[+t.dataset.j].rir = t.value; save(); }
     if (t.dataset && t.dataset.in === 'setting' && d) { d.ex[+t.dataset.i].setting = t.value ? +t.value : null; save(); render(); }
