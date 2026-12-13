@@ -219,3 +219,20 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent)}
 .meal.full{font-size:14px;margin:8px 0;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .meal.full b{display:block;color:var(--accent)}
 @media(max-height:780px){.home-wrap>.c-mission{min-height:165px}}
+
+/* Short screens (a folded or unfolded foldable, landscape phones): let each card be as tall as its content.
+   The whole Home list scrolls as one page instead of tiny scroll boxes inside each card. */
+@media (max-height:600px){
+  .home-wrap>.c-mission{flex:0 0 auto;min-height:0;overflow:visible}
+  .home-wrap>.c-mission .mscroll{flex:0 0 auto;overflow:visible;max-height:none}
+  .c-today .tscroll,.c-fuel .fscroll{max-height:none;overflow:visible}
+}
+@media (max-height:600px) and (min-width:760px){
+  .home-wrap{align-content:start}
+  .home-wrap>.c-mission{align-self:start}
+}
+@media (max-height:600px){
+  /* Start button right under the workout title, so you do not scroll past the whole list to find it */
+  .home-wrap>.c-mission .mhead{order:-2}
+  .home-wrap>.c-mission .mfoot{order:-1;margin:6px 0 8px}
+}

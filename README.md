@@ -55,3 +55,6 @@ Sessions rotate A, B, C, so a leg day comes up every third session. On the Xceed
 
 ## Machine setup grouping and the workout list
 On the Xceed, lifts that use the same setup are grouped in the plan (lat tower, center cross bar, squat pulley frame), so you reconfigure the machine as few times as possible. Workout A drops from 8 setup changes to 3. Your first lift still goes first, floor work goes last, and Settings has a switch to turn grouping off. The Train tab now lists Workouts A, B and C with their lifts, so you can look through them and start any one of them.
+
+## Short screens and foldables
+On short screens (under 600 px tall, such as a folded Galaxy Fold cover screen or an unfolded one with the browser bars showing), Home becomes one scrolling page instead of small scroll boxes. The Start button moves up under the workout title.
