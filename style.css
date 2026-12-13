@@ -138,3 +138,7 @@ button.tiny{padding:4px 10px;min-height:34px;font-size:13px}
 .photobig{width:100%;max-height:60vh;object-fit:contain;border-radius:8px}
 .effbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0}
 .effbar i{display:block;min-width:0}
+.howto{margin:6px 0;border:1px solid #3a4556;border-radius:10px;padding:6px 10px}
+.howto summary{font-weight:700;cursor:pointer;color:#8fb8ff}
+.steps{margin:6px 0 6px 18px;padding:0;font-size:13px;color:#cfd6e2}
+.steps li{margin:3px 0}

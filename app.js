@@ -170,7 +170,15 @@
     };
     openEx = 0; save(); show('train');
   }
-  const getSetup = name => S.setups[name] || SS.EXERCISES[name].setup;
+  const getSetup = name => S.setups[name] || { seat: '', pulley: '' };
+  function howTo(name, su, i) {
+    const h = SS.HOWTO[name]; if (!h) return '';
+    const mine = (su.seat || su.pulley) ? '<div class="note">My notes: ' + esc([su.seat, su.pulley].filter(Boolean).join(' · ')) + '</div>' : '';
+    return '<details class="howto"><summary>How to set up and do it</summary><div class="note"><b>Setup:</b> ' + esc(h.gear) + '</div><ol class="steps">' + h.steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
+      h.keys.map(x => '<div class="hint">' + esc(x) + '</div>').join('') +
+      '<div class="small">' + (h.manual ? 'From the Bowflex Xceed manual, page ' + h.page + '.' : 'General guidance' + (h.page ? '; check manual page ' + h.page + ' for the Xceed specifics.' : '.')) + '</div></details>' +
+      mine + '<button class="ghost tiny" data-act="setup" data-i="' + i + '">' + (mine ? 'Edit' : 'Add') + ' my seat height / notes</button>';
+  }
   function calPanel(e, i) {
     const c = e.cal, guess = c.next || SS.startGuess(e.name), combo = SS.rodCombo(guess);
     const tries = c.tries.map(t => '<div class="small">' + t.setting + '/side: ' + t.reps + ' reps, ' + t.rir + (t.rir === 4 ? '+' : '') + ' left → ' + esc(t.verdictText || '') + '</div>').join('');
@@ -204,7 +212,7 @@
         setRows + '<button class="full" style="margin-top:8px" data-act="exdone" data-i="' + i + '">Done with ' + esc(e.name) + '</button>';
       return '<div class="ex-card"><div class="ex-head" data-act="exopen" data-i="' + i + '"><div><b>' + (ex.focus ? '★ ' : '') + esc(e.name) + '</b><div class="tgt">' + tgt + '</div></div>' + right + '</div>' +
         (open ? '<div class="ex-body">' +
-          (e.bw ? '' : '<div class="note">Seat ' + esc(su.seat || '?') + ' · ' + esc(su.pulley || 'set your pulley') + ' <button class="ghost" style="padding:4px 10px;min-height:32px" data-act="setup" data-i="' + i + '">edit</button></div>') +
+          howTo(e.name, su, i) +
           '<div class="note">' + esc(ex.tips) + '</div><div class="note">' + esc(lastTxt) + '</div>' + (calibrating ? '' : '<div class="hint">' + esc(e.cal && e.cal.msg ? e.cal.msg : e.note) + '</div>') +
           (ex.knee >= 2 ? '<div class="hint">Knee load: moderate. Stop if it gets sore.</div>' : '') + work + '</div>' : '') + '</div>';
     }).join('');
@@ -450,8 +458,8 @@
       case 'step': { const e = d.ex[i]; e.setting = SS.stepSetting(e.setting, +el.dataset.d); save(); render(); break; }
       case 'setup': {
         const name = d.ex[i].name, cur = getSetup(name);
-        const seat = prompt('Seat setting for ' + name, cur.seat || ''); if (seat === null) break;
-        const pulley = prompt('Pulley / attachment for ' + name, cur.pulley || ''); if (pulley === null) break;
+        const seat = prompt('Your seat height or setting for ' + name, cur.seat || ''); if (seat === null) break;
+        const pulley = prompt('Any other note (pulley, grip, position)', cur.pulley || ''); if (pulley === null) break;
         S.setups[name] = { seat, pulley }; save(); render(); break;
       }
       case 'calcheck': {
