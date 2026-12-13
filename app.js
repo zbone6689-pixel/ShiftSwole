@@ -92,6 +92,13 @@
   }
   const proToday = ymd => (S.food[ymd] && S.food[ymd].g) || 0;
 
+  function slotsHtml(c) {
+    const sl = SS.daySlots(c.today, { mode: c.mode, est: c.plan && c.plan.est });
+    const r = sl.rows.find(x => x.k === 'Lift');
+    if (!r) return '<div class="note">' + esc(SS.trainWindow(c.today)) + '</div>';
+    return '<div class="slots"><div class="slot lift"><span class="sk">Lift</span><b>' + esc(r.t) + '</b></div></div>';
+  }
+
   // ---------- HOME ----------
   // One-screen layout: the page itself never scrolls. Every card has a fixed footprint and
   // the mission card scrolls inside itself when the exercise list is long.
@@ -114,8 +121,8 @@
       '<div class="big">' + label + '</div>' +
       '<div class="note">' + esc(blockLine) + (times ? ' · ' + fmtTime(times.start) + ' to ' + fmtTime(times.end) : '') + '</div>' +
       (status ? '<div class="note"><b>' + esc(status) + '</b></div>' : '') +
-      '<div class="note">' + esc(SS.trainWindow(c.today)) + '</div></div>' +
-      '<div class="col-r">' + typeChip(t) + '<button class="ghost tiny" data-act="dayedit" data-d="' + c.ymd + '">Change</button></div></div>' + sleepNote + noSched + '</div></div>';
+      '</div>' +
+      '<div class="col-r">' + typeChip(t) + '<button class="ghost tiny" data-act="dayedit" data-d="' + c.ymd + '">Change</button></div></div>' + slotsHtml(c) + sleepNote + noSched + '</div></div>';
 
     // check-in
     const r = c.r, complete = r.sleep != null && r.energy != null && r.sore != null;
@@ -478,7 +485,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.18</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.19</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------

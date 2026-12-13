@@ -45,3 +45,7 @@ Sessions, weights and settings live in your browser's storage. Use Settings, the
 ## Deploying
 
 Serve the folder as static files (GitHub Pages works). After you push changes, open the app twice to pick them up. Bump `CACHE` in `sw.js` to force an immediate refresh.
+
+
+## Lift time slot
+Home shows a suggested lift window for the day (for example, 9:30 AM to 10:30 AM on Eves, after work on Days, and a short window on weekend Mids). It follows your shift block, the days off between blocks, and the length of the planned session. Rest days say so.
