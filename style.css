@@ -158,3 +158,4 @@ button.tiny{padding:4px 10px;min-height:34px;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #3a4556;border-radius:999px;font-size:14px}
 .chip input{width:auto;min-height:0}
+.bikebox{margin-top:8px;padding:8px;border:1px dashed #3a4556;border-radius:10px;font-size:13px}

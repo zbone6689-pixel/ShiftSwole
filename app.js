@@ -15,13 +15,13 @@
   const blank = () => ({
     v: 8,
     settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal', priority: ['back', 'shoulders', 'arms'] },
-    readiness: {}, sessions: [], weights: [], measures: [], excuses: [], overrides: {}, setups: {}, draft: null, lastBackup: null
+    readiness: {}, sessions: [], weights: [], measures: [], excuses: [], bikes: [], food: {}, overrides: {}, setups: {}, draft: null, lastBackup: null
   });
   let S;
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.settings = Object.assign(blank().settings, o.settings); return; }
+      if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.bikes = S.bikes || []; S.food = S.food || {}; S.settings = Object.assign(blank().settings, o.settings); return; }
     } catch (e) { /* fall through to a blank state */ }
     S = blank();
     try { // carry over what V7 stored
@@ -75,8 +75,16 @@
     const last = S.sessions.map(s => s.date).sort().pop();
     const gap = last ? SS.daysBetween(SS.parseYmd(last), c.today) : 0;
     if (last && gap >= 4) return voice('gap', { n: gap });
+    if (now().getHours() >= 18 && proToday(c.ymd) < S.settings.pro * 0.5) return voice('protein_low', { g: S.settings.pro - proToday(c.ymd) });
     return voice(c.mode === 'PUSH' ? 'ready' : 'easy');
   }
+
+  function bikeBox(c) {
+    if (c.done && c.mode === 'PUSH') return '';
+    const b = SS.bikePlan(c.mode, S.bikes, c.today); if (!b) return '';
+    return '<div class="bikebox"><b>Light bike (optional): ' + esc(b.text) + '</b> <button class="ghost tiny" data-act="bike">Log ride</button><div class="small">' + esc(b.note) + ' ' + esc(SS.BIKE_TIPS) + '</div></div>';
+  }
+  const proToday = ymd => (S.food[ymd] && S.food[ymd].g) || 0;
 
   // ---------- HOME ----------
   // One-screen layout: the page itself never scrolls. Every card has a fixed footprint and
@@ -130,7 +138,7 @@
       const reasons = '<ul class="reasons">' + c.d.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
       if (c.mode === 'REST' || !c.plan) {
         mission = '<div class="card c-mission mission REST"><div class="mhead"><span class="badge m-REST">REST</span> <b>' + m.title + ' day</b></div>' +
-          '<div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(m.blurb) + '</div>' + reasons + '</div><div class="mfoot">' + switcher + '</div></div>';
+          '<div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(m.blurb) + '</div>' + reasons + bikeBox(c) + '</div><div class="mfoot">' + switcher + '</div></div>';
       } else {
         const lines = c.plan.exercises.map(e => {
           const p = SS.prescribe(e.name, c.mode, S.sessions, c.today);
@@ -138,7 +146,7 @@
           return '<div class="ex-line"><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
         }).join('');
         mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + c.mode + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts</span></div>' +
-          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: ' + SS.priority.join(', ') + '</div>' + reasons + '<div class="note">' + esc(m.blurb) + '</div></div>' +
+          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: ' + SS.priority.join(', ') + '</div>' + reasons + bikeBox(c) + '<div class="note">' + esc(m.blurb) + '</div></div>' +
           '<div class="mfoot"><button class="full startbtn" data-act="start">Start session</button>' + switcher + '</div></div>';
       }
     }
@@ -154,7 +162,7 @@
     // week count + fuel (scrolls inside if long)
     const last7 = S.sessions.filter(s => { const dd = SS.daysBetween(SS.parseYmd(s.date), c.today); return dd >= 0 && dd <= 6; }).length;
     const fuelCard = '<div class="card c-fuel"><div class="fscroll"><div class="row" style="align-items:flex-start;gap:10px"><div style="flex:0 0 78px"><div class="stat">' + last7 + '/' + S.settings.target + '</div><div class="small">sessions, 7 days</div></div>' +
-      '<div style="min-width:0"><b>Fuel</b> <span class="small">' + S.settings.cal + ' kcal · ' + S.settings.pro + ' g protein · ' + S.settings.water + ' oz</span><div class="note">' + esc(SS.mealHint(t, weekend)) + '</div></div></div>' + backupNag() + lookNag() + '</div></div>';
+      '<div style="min-width:0"><b>Protein ' + proToday(c.ymd) + '/' + S.settings.pro + ' g</b> <button class="ghost tiny" data-act="protein">+ Add</button> <span class="small">' + S.settings.cal + ' kcal · ' + S.settings.water + ' oz water</span><div class="note">' + esc(SS.mealHint(t, weekend)) + '</div></div></div>' + backupNag() + lookNag() + '</div></div>';
 
     $('#home').innerHTML = '<div class="home-wrap">' + todayCard + checkin + mission + stripCard + fuelCard + '</div>';
   }
@@ -359,13 +367,18 @@
       const l3 = h.slice(-3); return l3.every(x => x.setting === l3[0].setting) && SS.bestSet(l3[2].sets).reps <= SS.bestSet(l3[0].sets).reps;
     });
     const lazy = S.excuses.filter(x => x.date >= ago(6) && x.lazy).length;
+    const bikeMin = S.bikes.filter(b => b.date >= ago(6)).reduce((s, b) => s + b.min, 0);
+    const pd = []; for (let k = 0; k < 7; k++) { const f = S.food[ago(k)]; if (f && f.g > 0) pd.push(f.g); }
+    const proDays = pd.length, proAvg = proDays ? Math.round(pd.reduce((x, y) => x + y, 0) / proDays) : 0, proHit = pd.filter(g => g >= S.settings.pro * .9).length;
     let fix = 'Keep stacking weeks.';
     if (n < tgt) fix = 'Get ' + (tgt - n) + ' more session' + (tgt - n > 1 ? 's' : '') + ' in to hit your target of ' + tgt + '.';
     else if (lightPct >= .4) fix = 'You are going too light. Add resistance when you finish with 3+ reps left.';
+    else if (proDays >= 3 && proAvg < S.settings.pro * .8) fix = 'Protein is averaging ' + proAvg + ' g. Your target is ' + S.settings.pro + ' g. Eat the protein first at every meal.';
     else if (stalled.length) fix = stalled[0] + ' has stalled. Same setting, no new reps in 3 sessions. Chase more reps or add a step.';
     const sit = n >= tgt ? 'right' : lazy ? 'excuse_lazy' : n === 0 ? 'gap' : 'ready';
     return '<div class="card wide"><h2>This week</h2>' + coachHtml(voice(sit, { n: 7 })) +
       '<div class="row" style="margin:6px 0"><div><div class="stat">' + n + '/' + tgt + '</div><div class="small">sessions, last 7 days</div></div><div><div class="stat">' + streak + '</div><div class="small">week streak</div></div><div><div class="stat">' + lazy + '</div><div class="small">lazy excuses</div></div></div>' +
+      '<div class="note">Bike: ' + bikeMin + ' min this week. Protein: ' + (proDays ? proAvg + ' g average (' + proHit + ' of ' + proDays + ' days at 90%+)' : 'not logged yet') + '.</div>' +
       '<div class="note"><b>Fix this:</b> ' + esc(fix) + '</div></div>';
   }
   function renderProgress() {
@@ -457,7 +470,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.10</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.11</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -536,6 +549,26 @@
       case 'calskip': { const e = d.ex[i]; e.cal.skipped = true; e.setting = e.cal.next || SS.startGuess(e.name); save(); render(); break; }
       case 'photoview': photoView(+el.dataset.id); break;
       case 'photodel': photoDel(+el.dataset.id); break;
+      case 'protein': {
+        const ymd = SS.ymd(todayDate());
+        modal('<h3>Protein today: ' + proToday(ymd) + ' / ' + S.settings.pro + ' g</h3><div class="row">' + [20, 30, 40, 50].map(g => '<button data-act="addpro" data-g="' + g + '">+' + g + '</button>').join('') + '</div><div class="row" style="margin-top:8px"><input id="proIn" type="number" inputmode="numeric" placeholder="Other grams"><button data-act="addpro" data-g="0" style="flex:0 0 80px">Add</button></div><div class="row" style="margin-top:8px"><button class="ghost" data-act="undopro">Undo last</button><button class="ghost" data-act="mclose">Close</button></div>');
+        break;
+      }
+      case 'addpro': {
+        const ymd = SS.ymd(todayDate()); let g = +el.dataset.g; if (!g) g = parseInt(($('#proIn') || {}).value, 10);
+        if (!(g > 0 && g < 300)) { toast('Enter grams of protein.'); break; }
+        const f = S.food[ymd] = S.food[ymd] || { g: 0, adds: [] }; f.g += g; f.adds.push(g); save(); closeModal(); render(); toast('Protein: ' + f.g + ' / ' + S.settings.pro + ' g'); break;
+      }
+      case 'undopro': { const f = S.food[SS.ymd(todayDate())]; if (f && f.adds.length) { f.g -= f.adds.pop(); save(); closeModal(); render(); } break; }
+      case 'bike': {
+        const b = SS.bikePlan(ctx().mode, S.bikes, todayDate());
+        modal('<h3>Log bike ride</h3><label class="f" for="bkMin">Minutes</label><input id="bkMin" type="number" inputmode="numeric" value="' + (b ? (b.split ? Math.round(b.min / 2) : b.min) : 12) + '"><label class="f" for="bkSeat">How was the seat?</label><select id="bkSeat"><option value="fine">Fine</option><option value="sore">Sore</option><option value="bad">Very sore</option></select><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Cancel</button><button data-act="savebike">Save ride</button></div>');
+        break;
+      }
+      case 'savebike': {
+        const min = parseInt(($('#bkMin') || {}).value, 10); if (!(min > 0 && min < 180)) { toast('Enter the minutes you rode.'); break; }
+        S.bikes.push({ date: SS.ymd(todayDate()), min, seat: $('#bkSeat').value }); save(); closeModal(); render(); toast('Ride logged.'); break;
+      }
       case 'savemeasure': {
         const m = { date: SS.ymd(todayDate()) }; let any = false;
         ['waist', 'shoulders', 'chest', 'arm'].forEach(k => { const v = parseFloat(($('#m_' + k) || {}).value); if (v > 5 && v < 100) { m[k] = v; any = true; } });
@@ -575,7 +608,7 @@
           const o = JSON.parse(rd.result);
           if (!o || !Array.isArray(o.sessions) || !o.settings) throw new Error('bad');
           if (!confirm('Replace everything on this phone with the backup (' + o.sessions.length + ' sessions)?')) return;
-          S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); syncPriority(); save(); show('home'); toast('Backup restored.');
+          S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.bikes = S.bikes || []; S.food = S.food || {}; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); syncPriority(); save(); show('home'); toast('Backup restored.');
         } catch (e) { toast('That file is not a ShiftSwole backup.'); }
       };
       rd.readAsText(f); return;
