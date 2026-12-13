@@ -14,14 +14,14 @@
   const KEY = 'ss8';
   const blank = () => ({
     v: 8,
-    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water },
-    readiness: {}, sessions: [], weights: [], measures: [], overrides: {}, setups: {}, draft: null, lastBackup: null
+    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal' },
+    readiness: {}, sessions: [], weights: [], measures: [], excuses: [], overrides: {}, setups: {}, draft: null, lastBackup: null
   });
   let S;
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.measures = S.measures || []; S.settings = Object.assign(blank().settings, o.settings); return; }
+      if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.settings = Object.assign(blank().settings, o.settings); return; }
     } catch (e) { /* fall through to a blank state */ }
     S = blank();
     try { // carry over what V7 stored
@@ -59,6 +59,22 @@
     const plan = SS.planSession(mode, S.sessions, d.kneeLimit);
     const done = S.sessions.find(s => s.date === ymd);
     return { today, ymd, r, d, mode, plan, done };
+  }
+
+  // ---------- COACH VOICE ----------
+  const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
+  const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
+  function coachLine(c) {
+    if (S.draft) return '';
+    if (c.done) return voice('done');
+    const ex = S.excuses.filter(x => x.date === c.ymd)[0];
+    if (ex && modeOverride) return voice(ex.lazy ? 'excuse_lazy' : 'excuse_ok');
+    if (c.r.sleep != null && c.r.sleep < 5) return voice('lowsleep');
+    if ((c.r.sore != null && c.r.sore >= 4) || c.mode === 'REST') return voice('protect');
+    const last = S.sessions.map(s => s.date).sort().pop();
+    const gap = last ? SS.daysBetween(SS.parseYmd(last), c.today) : 0;
+    if (last && gap >= 4) return voice('gap', { n: gap });
+    return voice(c.mode === 'PUSH' ? 'ready' : 'easy');
   }
 
   // ---------- HOME ----------
@@ -108,12 +124,12 @@
         '<div class="mscroll"><div class="note">' + esc(S.draft.label) + '</div></div><div class="mfoot"><button class="full" data-act="gotrain">Resume</button></div></div>';
     } else if (c.done) {
       const names = c.done.exercises.map(e => e.name).join(', ');
-      mission = '<div class="card c-mission mission PUSH"><div class="mhead"><b>Done for today</b></div><div class="mscroll"><div class="note">' + esc(c.done.workout ? 'Workout ' + c.done.workout : 'Session') + ' · ' + c.done.mode + '</div><div class="note">' + esc(names) + '</div></div></div>';
+      mission = '<div class="card c-mission mission PUSH"><div class="mhead"><b>Done for today</b></div><div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(c.done.workout ? 'Workout ' + c.done.workout : 'Session') + ' · ' + c.done.mode + '</div><div class="note">' + esc(names) + '</div></div></div>';
     } else {
       const reasons = '<ul class="reasons">' + c.d.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
       if (c.mode === 'REST' || !c.plan) {
         mission = '<div class="card c-mission mission REST"><div class="mhead"><span class="badge m-REST">REST</span> <b>' + m.title + ' day</b></div>' +
-          '<div class="mscroll"><div class="note">' + esc(m.blurb) + '</div>' + reasons + '</div><div class="mfoot">' + switcher + '</div></div>';
+          '<div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(m.blurb) + '</div>' + reasons + '</div><div class="mfoot">' + switcher + '</div></div>';
       } else {
         const lines = c.plan.exercises.map(e => {
           const p = SS.prescribe(e.name, c.mode, S.sessions, c.today);
@@ -121,7 +137,7 @@
           return '<div class="ex-line"><b>' + (SS.EXERCISES[e.name].focus ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
         }).join('');
         mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + c.mode + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts</span></div>' +
-          '<div class="mscroll">' + lines + '<div class="small">★ focus: arms, shoulders, back</div>' + reasons + '<div class="note">' + esc(m.blurb) + '</div></div>' +
+          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: arms, shoulders, back</div>' + reasons + '<div class="note">' + esc(m.blurb) + '</div></div>' +
           '<div class="mfoot"><button class="full startbtn" data-act="start">Start session</button>' + switcher + '</div></div>';
       }
     }
@@ -258,7 +274,9 @@
       const v = SS.verdict(e.name, e, sess.mode), nx = SS.prescribe(e.name, 'PUSH', S.sessions, todayDate());
       return '<div class="ex-line"><b>' + esc(e.name) + '</b><span class="vchip v-' + v.key + '">' + v.label + '</span></div><div class="small" style="margin-bottom:4px">' + esc(v.text + (nx.setting ? ' Next push: ' + nx.setting + ' per side.' : '')) + '</div>';
     }).join('');
-    modal('<h3>Session review</h3>' + (prs.length ? '<div class="hint">New best: ' + esc(prs.join(', ')) + '</div>' : '') + rows + '<button class="full" style="margin-top:10px" data-act="mclose">Done</button>');
+    const vs = sess.exercises.map(e => SS.verdict(e.name, e, sess.mode).key), cnt = k => vs.filter(x => x === k).length;
+    const sit = prs.length ? 'pr' : cnt('heavy') > cnt('right') ? 'heavy' : cnt('light') > cnt('right') ? 'light' : cnt('right') ? 'right' : 'done';
+    modal('<h3>Session review</h3>' + coachHtml(voice(sit)) + (prs.length ? '<div class="hint">New best: ' + esc(prs.join(', ')) + '</div>' : '') + rows + '<button class="full" style="margin-top:10px" data-act="mclose">Done</button>');
   }
 
   // ---------- PROGRESS ----------
@@ -327,6 +345,28 @@
       }).join('');
     });
   }
+  function reportCard() {
+    const today = todayDate(), tgt = S.settings.target, ago = n => SS.ymd(SS.addDays(today, -n));
+    const inBlock = k => S.sessions.filter(s => { const d = SS.parseYmd(s.date); return d >= SS.addDays(today, -7 * k - 6) && d <= SS.addDays(today, -7 * k); }).length;
+    const n = inBlock(0), met = k => inBlock(k) >= tgt;
+    let streak = 0; for (let k = 1; k < 52 && met(k); k++) streak++; if (met(0)) streak++;
+    const w = S.sessions.filter(s => s.date >= ago(6) && s.mode === 'PUSH'), vs = [];
+    w.forEach(s => s.exercises.forEach(e => { if (['right', 'light', 'heavy'].includes(e.verdict)) vs.push(e.verdict); }));
+    const lightPct = vs.length ? vs.filter(x => x === 'light').length / vs.length : 0;
+    const stalled = Object.keys(SS.EXERCISES).filter(nm => {
+      if (SS.EXERCISES[nm].bodyweight) return false; const h = SS.history(nm, S.sessions); if (h.length < 3) return false;
+      const l3 = h.slice(-3); return l3.every(x => x.setting === l3[0].setting) && SS.bestSet(l3[2].sets).reps <= SS.bestSet(l3[0].sets).reps;
+    });
+    const lazy = S.excuses.filter(x => x.date >= ago(6) && x.lazy).length;
+    let fix = 'Keep stacking weeks.';
+    if (n < tgt) fix = 'Get ' + (tgt - n) + ' more session' + (tgt - n > 1 ? 's' : '') + ' in to hit your target of ' + tgt + '.';
+    else if (lightPct >= .4) fix = 'You are going too light. Add resistance when you finish with 3+ reps left.';
+    else if (stalled.length) fix = stalled[0] + ' has stalled. Same setting, no new reps in 3 sessions. Chase more reps or add a step.';
+    const sit = n >= tgt ? 'right' : lazy ? 'excuse_lazy' : n === 0 ? 'gap' : 'ready';
+    return '<div class="card wide"><h2>This week</h2>' + coachHtml(voice(sit, { n: 7 })) +
+      '<div class="row" style="margin:6px 0"><div><div class="stat">' + n + '/' + tgt + '</div><div class="small">sessions, last 7 days</div></div><div><div class="stat">' + streak + '</div><div class="small">week streak</div></div><div><div class="stat">' + lazy + '</div><div class="small">lazy excuses</div></div></div>' +
+      '<div class="note"><b>Fix this:</b> ' + esc(fix) + '</div></div>';
+  }
   function renderProgress() {
     const today = todayDate(), ws = SS.weightStats(S.weights, today, S.settings.goalFirst);
     const dayAgo = n => SS.ymd(SS.addDays(today, -n));
@@ -391,7 +431,7 @@
     const hist = '<div class="card wide"><h3>History</h3>' + (S.sessions.length ? S.sessions.slice().reverse().slice(0, 20).map(s =>
       '<details><summary>' + s.date + ' · ' + (s.workout ? 'Workout ' + s.workout : 'Session') + ' · ' + s.mode + '</summary>' +
       s.exercises.map(e => '<div class="note">' + esc(e.name) + ': ' + (e.setting ? e.setting + '/side × ' : 'bodyweight × ') + e.sets.map(x => x.reps).join(', ') + (VL[e.verdict] ? ' · ' + VL[e.verdict] : '') + '</div>').join('') + (s.note ? '<div class="small">' + esc(s.note) + '</div>' : '') + '</details>').join('') : '<div class="note">No sessions yet.</div>') + '</div>';
-    $('#progress').innerHTML = '<div class="grid">' + look + effort + health + str + cons + wCard + hist + '</div>';
+    $('#progress').innerHTML = '<div class="grid">' + reportCard() + look + effort + health + str + cons + wCard + hist + '</div>';
     renderPhotos();
   }
 
@@ -402,7 +442,7 @@
     const inp = (id, label, v, type, extra) => '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" data-set="' + id + '" type="' + (type || 'text') + '" value="' + esc(v) + '" ' + (extra || '') + '>';
     $('#settings').innerHTML = '<div class="grid">' +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
-      '<label class="f" for="target">Sessions per week</label><select id="target" data-set="target"><option' + (s.target === 3 ? ' selected' : '') + '>3</option><option' + (s.target === 4 ? ' selected' : '') + '>4</option></select></div>' +
+      '<label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target"><option' + (s.target === 3 ? ' selected' : '') + '>3</option><option' + (s.target === 4 ? ' selected' : '') + '>4</option></select></div>' +
       '<div class="card"><h2>Nutrition targets</h2>' + inp('cal', 'Calories per day', s.cal, 'number', 'inputmode="numeric"') + inp('pro', 'Protein (g)', s.pro, 'number', 'inputmode="numeric"') + inp('water', 'Water (oz)', s.water, 'number', 'inputmode="numeric"') +
       '<div class="small">Start here and let your weight trend tell you whether to adjust.</div></div>' +
       '<div class="card"><h2>Schedule</h2><div class="note">' + esc(SS.SCHEDULE_TEAM || '') + ' Team calendar loaded for ' + (yrs.join(', ') || 'no years') + '.</div>' +
@@ -412,7 +452,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.6</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.9</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -449,7 +489,14 @@
         S.readiness[ymd][el.dataset.f] = +el.dataset.v; editCheckin = false; modeOverride = null; save(); render(); break;
       }
       case 'editcheckin': editCheckin = true; render(); break;
-      case 'mode': modeOverride = el.dataset.v || null; render(); break;
+      case 'mode': {
+        const v = el.dataset.v || null, cc = ctx(), ymd0 = SS.ymd(todayDate());
+        if (v && cc.d.mode === 'PUSH' && v !== 'PUSH' && !S.excuses.some(x => x.date === ymd0)) {
+          modal('<h3>Backing off today?</h3><div class="note">What is the reason?</div>' + [['sore', 'Sore or hurt'], ['sleep', 'Bad sleep'], ['work', 'Work ran long'], ['life', 'Family or life'], ['lazy', 'Just don\'t feel like it']].map(o => '<button class="full ghost" style="margin:4px 0" data-act="excuse" data-r="' + o[0] + '" data-v="' + v + '">' + o[1] + '</button>').join('') + '<button class="full" style="margin-top:6px" data-act="mclose">Never mind, I\'ll train</button>');
+        } else { modeOverride = v; render(); }
+        break;
+      }
+      case 'excuse': { S.excuses.push({ date: SS.ymd(todayDate()), reason: el.dataset.r, lazy: el.dataset.r === 'lazy' }); modeOverride = el.dataset.v; save(); closeModal(); render(); break; }
       case 'start': startSession(); break;
       case 'gotrain': show('train'); break;
       case 'dayedit': dayModal(el.dataset.d); break;
@@ -523,7 +570,7 @@
           const o = JSON.parse(rd.result);
           if (!o || !Array.isArray(o.sessions) || !o.settings) throw new Error('bad');
           if (!confirm('Replace everything on this phone with the backup (' + o.sessions.length + ' sessions)?')) return;
-          S = Object.assign(blank(), o); S.measures = S.measures || []; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); save(); show('home'); toast('Backup restored.');
+          S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); save(); show('home'); toast('Backup restored.');
         } catch (e) { toast('That file is not a ShiftSwole backup.'); }
       };
       rd.readAsText(f); return;
