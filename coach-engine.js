@@ -72,14 +72,26 @@ window.SS = window.SS || {};
 
   // 3) Build the session for a mode. Alternates workout A / B.
   //    PUSH = full sets, HOLD = two sets each, MIN = the template's three focus lifts, two sets each.
+  // Priority muscles (set in Settings). Default is the original plan: back, shoulders, arms.
+  SS.DEFAULT_PRIORITY = ['back', 'shoulders', 'arms'];
+  SS.priority = SS.DEFAULT_PRIORITY.slice();
+  SS.isFocus = name => !!SS.EXERCISES[name] && SS.priority.indexOf(SS.EXERCISES[name].group) >= 0;
   SS.planSession = (mode, sessions, kneeLimit) => {
     if (mode === 'REST') return null;
     const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
     const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'B';
     const workout = lastW === 'A' ? 'B' : 'A', t = SS.TEMPLATES[workout];
-    let list = mode === 'MIN'
-      ? t.min.map(name => ({ name, sets: 2 }))
-      : t.exercises.map(e => ({ name: e.name, sets: mode === 'PUSH' ? e.sets : Math.min(e.sets, 2) }));
+    const P = SS.priority, D = SS.DEFAULT_PRIORITY, g = n => SS.EXERCISES[n].group;
+    const adj = e => { const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
+    let base = t.exercises.map(e => ({ name: e.name, sets: adj(e) }));
+    if (P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
+      let at = -1; base.forEach((e, i) => { if (g(e.name) === 'chest') at = i; }); base.splice(at + 1, 0, { name: 'Chest Fly', sets: 2 });
+    }
+    const same = P.length === D.length && P.every(x => D.indexOf(x) >= 0);
+    // custom goals: lifts in priority groups come first (the default plan keeps its tuned order)
+    if (!same) base = base.filter(e => P.indexOf(g(e.name)) >= 0).concat(base.filter(e => P.indexOf(g(e.name)) < 0));
+    const minNames = same ? t.min : base.filter(e => P.indexOf(g(e.name)) >= 0 && !SS.EXERCISES[e.name].bodyweight).slice(0, 3).map(e => e.name);
+    let list = mode === 'MIN' ? minNames.map(name => ({ name, sets: 2 })) : base.map(e => ({ name: e.name, sets: mode === 'PUSH' ? e.sets : Math.min(e.sets, 2) }));
     list = list.filter(e => SS.EXERCISES[e.name].knee < (kneeLimit || 4));
     return { workout, label: t.label, exercises: list };
   };

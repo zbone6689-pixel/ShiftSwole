@@ -14,7 +14,7 @@
   const KEY = 'ss8';
   const blank = () => ({
     v: 8,
-    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal' },
+    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal', priority: ['back', 'shoulders', 'arms'] },
     readiness: {}, sessions: [], weights: [], measures: [], excuses: [], overrides: {}, setups: {}, draft: null, lastBackup: null
   });
   let S;
@@ -62,6 +62,7 @@
   }
 
   // ---------- COACH VOICE ----------
+  const syncPriority = () => { SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
   const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
   const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
   function coachLine(c) {
@@ -134,10 +135,10 @@
         const lines = c.plan.exercises.map(e => {
           const p = SS.prescribe(e.name, c.mode, S.sessions, c.today);
           const sett = p.setting ? p.setting + '/side' : 'find your setting';
-          return '<div class="ex-line"><b>' + (SS.EXERCISES[e.name].focus ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
+          return '<div class="ex-line"><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
         }).join('');
         mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + c.mode + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts</span></div>' +
-          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: arms, shoulders, back</div>' + reasons + '<div class="note">' + esc(m.blurb) + '</div></div>' +
+          '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: ' + SS.priority.join(', ') + '</div>' + reasons + '<div class="note">' + esc(m.blurb) + '</div></div>' +
           '<div class="mfoot"><button class="full startbtn" data-act="start">Start session</button>' + switcher + '</div></div>';
       }
     }
@@ -229,7 +230,7 @@
         (e.bw ? '' : '<div class="stepper"><button class="ghost" data-act="step" data-i="' + i + '" data-d="-1">−</button><select data-in="setting" data-i="' + i + '">' + opts + '</select><button class="ghost" data-act="step" data-i="' + i + '" data-d="1">+</button></div>' +
           '<div class="small">' + (combo ? 'Rods each side: ' + combo.join(' + ') + ' (nominal weight)' : 'Rod setting not chosen yet') + '</div>') +
         setRows + '<button class="full" style="margin-top:8px" data-act="exdone" data-i="' + i + '">Done with ' + esc(e.name) + '</button>';
-      return '<div class="ex-card"><div class="ex-head" data-act="exopen" data-i="' + i + '"><div><b>' + (ex.focus ? '★ ' : '') + esc(e.name) + '</b><div class="tgt">' + tgt + '</div></div>' + right + '</div>' +
+      return '<div class="ex-card"><div class="ex-head" data-act="exopen" data-i="' + i + '"><div><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><div class="tgt">' + tgt + '</div></div>' + right + '</div>' +
         (open ? '<div class="ex-body">' +
           howTo(e.name, su, i) +
           '<div class="note">' + esc(ex.tips) + '</div><div class="note">' + esc(lastTxt) + '</div>' + (calibrating ? '' : '<div class="hint">' + esc(e.cal && e.cal.msg ? e.cal.msg : e.note) + '</div>') +
@@ -424,7 +425,7 @@
       const h = SS.history(n, S.sessions), last = h[h.length - 1], b = rec.best[n], first = h[0];
       const f = SS.e1rm(first.setting, SS.bestSet(first.sets).reps), l = SS.e1rm(last.setting, SS.bestSet(last.sets).reps);
       const delta = h.length > 1 ? (l - f >= 0 ? '+' : '') + (l - f) : '';
-      return '<div class="ex-line"><b>' + (SS.EXERCISES[n].focus ? '★ ' : '') + esc(n) + '</b><span>Last: ' + last.setting + '/side × ' + last.sets.map(s => s.reps).join(', ') + ' · best index ' + (b ? b.value : '') + (delta ? ' (' + delta + ' since start)' : '') + '</span></div>';
+      return '<div class="ex-line"><b>' + (SS.isFocus(n) ? '★ ' : '') + esc(n) + '</b><span>Last: ' + last.setting + '/side × ' + last.sets.map(s => s.reps).join(', ') + ' · best index ' + (b ? b.value : '') + (delta ? ' (' + delta + ' since start)' : '') + '</span></div>';
     }).join('') + '<div class="small">Index = total rod lb × (1 + reps ÷ 30). Rods are nominal, so use it to compare yourself with yourself.</div>' : '<div class="note">Log a session to see your numbers.</div>') + '</div>';
 
     const VL = { right: 'Right on', light: 'Too light', heavy: 'Too heavy', plan: 'On plan' };
@@ -440,9 +441,13 @@
     const s = S.settings, yrs = SS.coveredYears();
     const ov = Object.keys(S.overrides).sort();
     const inp = (id, label, v, type, extra) => '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" data-set="' + id + '" type="' + (type || 'text') + '" value="' + esc(v) + '" ' + (extra || '') + '>';
-    $('#settings').innerHTML = '<div class="grid">' +
+    const GL = [['back', 'Back'], ['shoulders', 'Shoulders'], ['arms', 'Arms'], ['chest', 'Chest'], ['legs', 'Legs'], ['core', 'Core']], pr = SS.priority;
+    const goalCard = '<div class="card wide"><h2>Your goal</h2><div class="note">Pick the muscles you want to build most (1 to 4). They go first, get an extra set, and get the star. Everything else stays in the plan.</div><div class="chips">' +
+      GL.map(o => '<label class="chip"><input type="checkbox" data-prio="' + o[0] + '"' + (pr.indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div>' +
+      '<div class="small">Starting plan: back, shoulders, arms. Change it any time. The next session uses it.</div></div>';
+    $('#settings').innerHTML = '<div class="grid">' + goalCard +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
-      '<label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target"><option' + (s.target === 3 ? ' selected' : '') + '>3</option><option' + (s.target === 4 ? ' selected' : '') + '>4</option></select></div>' +
+      '<label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
       '<div class="card"><h2>Nutrition targets</h2>' + inp('cal', 'Calories per day', s.cal, 'number', 'inputmode="numeric"') + inp('pro', 'Protein (g)', s.pro, 'number', 'inputmode="numeric"') + inp('water', 'Water (oz)', s.water, 'number', 'inputmode="numeric"') +
       '<div class="small">Start here and let your weight trend tell you whether to adjust.</div></div>' +
       '<div class="card"><h2>Schedule</h2><div class="note">' + esc(SS.SCHEDULE_TEAM || '') + ' Team calendar loaded for ' + (yrs.join(', ') || 'no years') + '.</div>' +
@@ -452,7 +457,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.9</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.10</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -552,7 +557,7 @@
         link.href = url; link.download = 'shiftswole-backup-' + S.lastBackup + '.json'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); render(); break;
       }
       case 'importpick': $('#importFile').click(); break;
-      case 'reset': if (confirm('This deletes ALL your sessions, weights and settings from this phone. Export a backup first if you want one.') && prompt('Type RESET to confirm') === 'RESET') { S = blank(); save(); SS.setOverrides({}); show('home'); toast('All data cleared.'); } break;
+      case 'reset': if (confirm('This deletes ALL your sessions, weights and settings from this phone. Export a backup first if you want one.') && prompt('Type RESET to confirm') === 'RESET') { S = blank(); syncPriority(); save(); SS.setOverrides({}); show('home'); toast('All data cleared.'); } break;
     }
   });
   document.addEventListener('input', ev => {
@@ -570,7 +575,7 @@
           const o = JSON.parse(rd.result);
           if (!o || !Array.isArray(o.sessions) || !o.settings) throw new Error('bad');
           if (!confirm('Replace everything on this phone with the backup (' + o.sessions.length + ' sessions)?')) return;
-          S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); save(); show('home'); toast('Backup restored.');
+          S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); syncPriority(); save(); show('home'); toast('Backup restored.');
         } catch (e) { toast('That file is not a ShiftSwole backup.'); }
       };
       rd.readAsText(f); return;
@@ -584,6 +589,12 @@
     if (t && t.dataset && t.dataset.photo) { addPhoto(t.dataset.photo, t.files && t.files[0]); t.value = ''; return; }
     if (t.dataset && t.dataset.in === 'rir' && d) { d.ex[+t.dataset.i].sets[+t.dataset.j].rir = t.value; save(); }
     if (t.dataset && t.dataset.in === 'setting' && d) { d.ex[+t.dataset.i].setting = t.value ? +t.value : null; save(); render(); }
+    if (t.dataset && t.dataset.prio) {
+      const g = t.dataset.prio; let p = (S.settings.priority || []).slice();
+      if (t.checked && p.indexOf(g) < 0) p.push(g); if (!t.checked) p = p.filter(x => x !== g);
+      if (p.length < 1 || p.length > 4) { toast(p.length < 1 ? 'Pick at least one.' : 'Pick up to 4.'); render(); return; }
+      S.settings.priority = p; syncPriority(); save(); toast('Goal updated. Next session uses it.'); return;
+    }
     if (t.dataset && t.dataset.set) {
       const k = t.dataset.set, num = ['goalFirst', 'goalLong', 'target', 'cal', 'pro', 'water'].includes(k);
       S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; save();
@@ -591,7 +602,7 @@
   });
 
   // ---------- boot ----------
-  load(); SS.setOverrides(S.overrides);
+  load(); SS.setOverrides(S.overrides); SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice();
   if (S.draft && S.draft.date !== SS.ymd(todayDate()) && now().getHours() >= 12) { /* keep draft: user may be finishing a late night session */ }
   show('home');
   setInterval(() => { if (screen === 'home' && !document.activeElement.matches('input,select,textarea')) render(); }, 60000);
