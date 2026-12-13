@@ -142,3 +142,14 @@ button.tiny{padding:4px 10px;min-height:34px;font-size:13px}
 .howto summary{font-weight:700;cursor:pointer;color:#8fb8ff}
 .steps{margin:6px 0 6px 18px;padding:0;font-size:13px;color:#cfd6e2}
 .steps li{margin:3px 0}
+.animrow{margin:6px 0}
+.animbox{background:#10151d;border:1px solid #3a4556;border-radius:10px;padding:6px;margin:6px 0;text-align:center}
+.animbox svg{width:100%;max-height:220px;display:block}
+.acue{font-weight:700;color:#cfd6e2;min-height:18px}
+.abody{stroke:#cfd6e2;stroke-width:5;stroke-linecap:round}
+.aarm{stroke:#4a86d8;stroke-width:5;stroke-linecap:round}
+.ahead{fill:#cfd6e2}
+.acable{stroke:#ffd54f;stroke-width:1.5;stroke-dasharray:4 3}
+.apulley{fill:#ffd54f}
+.aground{stroke:#3a4556;stroke-width:2}
+.aseat{fill:#3a4556}

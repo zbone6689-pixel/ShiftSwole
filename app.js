@@ -171,12 +171,15 @@
     openEx = 0; save(); show('train');
   }
   const getSetup = name => S.setups[name] || { seat: '', pulley: '' };
+  const animOn = {};
   function howTo(name, su, i) {
     const h = SS.HOWTO[name]; if (!h) return '';
     const mine = (su.seat || su.pulley) ? '<div class="note">My notes: ' + esc([su.seat, su.pulley].filter(Boolean).join(' · ')) + '</div>' : '';
     return '<details class="howto"><summary>How to set up and do it</summary><div class="note"><b>Setup:</b> ' + esc(h.gear) + '</div><ol class="steps">' + h.steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
       h.keys.map(x => '<div class="hint">' + esc(x) + '</div>').join('') +
       '<div class="small">' + (h.manual ? 'From the Bowflex Xceed manual, page ' + h.page + '.' : 'General guidance' + (h.page ? '; check manual page ' + h.page + ' for the Xceed specifics.' : '.')) + '</div></details>' +
+      (SS.ANIM[name] ? '<div class="animrow"><button class="ghost tiny" data-act="anim" data-n="' + esc(name) + '">' + (animOn[name] ? 'Hide' : 'Show') + ' animation</button></div>' +
+        (animOn[name] ? '<div class="animbox" data-n="' + esc(name) + '"><svg viewBox="0 -10 200 170" role="img" aria-label="' + esc(name) + ' motion"></svg><div class="acue small"></div><div class="small">Simple drawing of the motion. The manual page shows the real machine parts.</div></div>' : '') : '') +
       mine + '<button class="ghost tiny" data-act="setup" data-i="' + i + '">' + (mine ? 'Edit' : 'Add') + ' my seat height / notes</button>';
   }
   function calPanel(e, i) {
@@ -421,6 +424,7 @@
   function render() {
     $('#hdrDate').textContent = (S.settings.name ? S.settings.name + ' · ' : '') + fmtDay(todayDate());
     ({ home: renderHome, train: renderTrain, progress: renderProgress, settings: renderSettings })[screen]();
+    if (SS.animStart && document.querySelector('.animbox')) SS.animStart();
   }
 
   function dayModal(ymd) {
@@ -484,6 +488,7 @@
         if (!any) { toast('Enter at least one measurement in inches.'); break; }
         S.measures = S.measures.filter(x => x.date !== m.date); S.measures.push(m); save(); render(); toast('Measurements saved.'); break;
       }
+      case 'anim': animOn[el.dataset.n] = !animOn[el.dataset.n]; render(); break;
       case 'rest': startRest(75); break;
       case 'discard': if (confirm('Discard this session and everything you logged in it?')) { S.draft = null; save(); show('home'); } break;
       case 'finish': finishModal(); break;
