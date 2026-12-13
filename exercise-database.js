@@ -22,9 +22,9 @@ SS.EXERCISES = {
   'Bird Dog':               { group: 'back',      kind: 'isolation', range: [8, 12],  knee: 0, focus: true, bodyweight: true, setup: { seat: 'Floor', pulley: 'No rods' }, tips: 'Opposite arm and leg, hips level, pause 2 seconds. Reps are per side.' },
   'Ab Crunch':              { group: 'core',      kind: 'isolation', range: [15, 20], knee: 0, setup: { seat: '', pulley: '' }, tips: 'Exhale and curl, no neck pulling' },
   'Standing Hip Extension': { group: 'legs',      kind: 'isolation', range: [12, 15], knee: 1, setup: { seat: '', pulley: '' }, tips: 'Squeeze the glute, keep the hips square' },
-  'Leg Extension':          { group: 'legs',      kind: 'isolation', range: [12, 15], knee: 2, setup: { seat: '', pulley: '' }, tips: 'Light, slow, only if the knee is quiet' },
+  'Leg Extension':          { group: 'legs',      kind: 'isolation', range: [12, 15], knee: 2, setup: { seat: '', pulley: '' }, tips: 'Light, slow, controlled' },
   'Calf Raise':             { group: 'legs',      kind: 'isolation', range: [15, 20], knee: 1, setup: { seat: '', pulley: '' }, tips: 'Full stretch, pause at the top' },
-  'Squat':                  { group: 'legs',      kind: 'compound',  range: [8, 12],  knee: 3, setup: { seat: '', pulley: '' }, tips: 'Box squat to a bench. Only when the knee is quiet.' }
+  'Squat':                  { group: 'legs',      kind: 'compound',  range: [8, 12],  knee: 3, setup: { seat: '', pulley: '' }, tips: 'Box squat to a bench.' }
 };
 
 // Two full-body days that alternate (A B A, then B A B). Arms, shoulders and back get hit every session.
@@ -93,10 +93,10 @@ SS.HOWTO = {
     keys: ['Exhale on the way up. Do not pull on your neck or lift your chin.'] },
   'Standing Hip Extension': { manual: false, page: 51, gear: 'See page 51 of the manual for the standing hip extension (knee bent) setup.',
     steps: ['Stand tall holding the frame for balance.', 'Squeeze the glute and move your leg back, keeping your hips square.', 'Return slowly.'],
-    keys: ['Stop if the knee gets sore. Do not arch your lower back to get more range.'] },
+    keys: ['Do not arch your lower back to get more range.'] },
   'Leg Extension': { manual: true, page: 50, gear: 'Adjust the seat height. Leg extension attachment on the squat pulley frame. Sit facing outward.',
     steps: ['Sit with your knees near the pivot point and the pads on your shins.', 'Set your thighs hip width apart with kneecaps facing forward. Hold the sides of the seat.', 'Straighten your legs slowly until fully straight, kneecaps pointing up.', 'Lower slowly, keeping tension in the quads.'],
-    keys: ['No kicking. Keep your knees from rotating out.', 'Light and slow. Stop if the knee gets sore.'] },
+    keys: ['No kicking. Keep your knees from rotating out.', 'Light and slow.'] },
   'Bird Dog': { manual: false, page: null, gear: 'No machine. Use the floor or a mat.',
     steps: ['Start on hands and knees, hands under shoulders, knees under hips.', 'Brace your abs and extend one arm forward and the opposite leg back until they are level with your torso.', 'Pause for 2 seconds without letting your hips rotate or your lower back sag.', 'Return slowly, then repeat on the other side.'],
     keys: ['Keep your hips level. Reps count per side.'] }
@@ -115,7 +115,7 @@ SS.HOWTO = {
   add('Cable Overhead Extension (Gym)', 'arms', 'isolation', 'stack', 'Elbows point forward, full stretch');
   add('Cable Crunch (Gym)', 'core', 'isolation', 'stack', 'Curl the ribs to the pelvis, no neck pulling', { range: [15, 20] });
   add('Cable Glute Kickback (Gym)', 'legs', 'isolation', 'stack', 'Squeeze the glute, keep the hips square', { knee: 1, start: 20 });
-  add('Leg Extension Machine (Gym)', 'legs', 'isolation', 'stack', 'Light, slow, only if the knee is quiet', { knee: 2 });
+  add('Leg Extension Machine (Gym)', 'legs', 'isolation', 'stack', 'Light, slow, controlled', { knee: 2 });
   add('Dumbbell Bench Press', 'chest', 'compound', 'db', 'Shoulder blades pinned, press up and slightly back');
   add('Incline Dumbbell Press', 'chest', 'compound', 'db', 'Bench at about 30 degrees, shoulder blades pinned');
   add('Dumbbell Shoulder Press', 'shoulders', 'compound', 'db', 'Core tight, do not flare the ribs');
@@ -156,8 +156,8 @@ SS.HOWTO = {
     'Cable Pushdown (Gym)': how('High cable with a rope or straight bar.', ['Stand close with elbows pinned to your sides.', 'Push down until your arms are fully straight.', 'Return slowly to 90 degrees.'], ['Upper arms stay still.', 'Wrists straight.']),
     'Cable Overhead Extension (Gym)': how('Cable at the lowest setting, rope attachment, facing away.', ['Hold the rope behind your head, elbows pointing forward.', 'Straighten your arms overhead.', 'Lower slowly to a full stretch.'], ['Ribs down, elbows do not flare.']),
     'Cable Crunch (Gym)': how('High cable with a rope.', ['Kneel facing the stack, hold the rope by your head.', 'Curl your ribs toward your pelvis.', 'Return slowly.'], ['Move from the abs, not the hips.']),
-    'Cable Glute Kickback (Gym)': how('Low cable with an ankle strap.', ['Hold the frame for balance, strap on one ankle.', 'Squeeze the glute and move the leg back.', 'Return slowly.'], ['Do not arch your lower back.', 'Stop if the knee gets sore.']),
-    'Leg Extension Machine (Gym)': how('Leg extension machine. Set the pad on your lower shins and the seat so your knees line up with the pivot.', ['Sit back, hold the handles.', 'Straighten your legs slowly.', 'Lower under control.'], ['Light and slow. Stop if the knee gets sore.']),
+    'Cable Glute Kickback (Gym)': how('Low cable with an ankle strap.', ['Hold the frame for balance, strap on one ankle.', 'Squeeze the glute and move the leg back.', 'Return slowly.'], ['Do not arch your lower back.']),
+    'Leg Extension Machine (Gym)': how('Leg extension machine. Set the pad on your lower shins and the seat so your knees line up with the pivot.', ['Sit back, hold the handles.', 'Straighten your legs slowly.', 'Lower under control.'], ['Light and slow.']),
     'Dumbbell Bench Press': how('Flat bench and dumbbells.', ['Sit with dumbbells on your thighs, lie back, bring them to chest level.', 'Shoulder blades pinned, feet planted.', 'Press up until your arms are straight.', 'Lower slowly to chest level.'], ['Elbows about 45 to 60 degrees from your body.']),
     'Incline Dumbbell Press': how('Bench at about 30 degrees and dumbbells.', ['Lie back with dumbbells at shoulder level.', 'Press up and slightly back.', 'Lower slowly.'], ['Do not flare the elbows out wide.']),
     'Dumbbell Shoulder Press': how('Bench with back support (or stand) and dumbbells.', ['Hold the dumbbells at shoulder height, palms forward.', 'Press straight up.', 'Lower slowly.'], ['Abs tight, do not arch the lower back.']),

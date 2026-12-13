@@ -13,11 +13,11 @@ Install, open, train. No account, no server: everything is stored on your phone.
 - **Equipment setup**: a first-run welcome screen picks your gear (Bowflex Xceed, commercial gym, or dumbbells and a bench), goal muscles, sessions per week and coach voice. Each setup swaps in equivalent lifts, measures weight in lb (per side for the Xceed rods, lb on the stack for cables and machines, lb each for dumbbells) and keeps its own history. Change it any time in Settings.
 - **Time**: the welcome screen and Settings ask how long you have (30 to 90 minutes). The plan is trimmed to fit, least important work first, and shows the estimated minutes.
 - **Goal**: Settings lets you pick any number of priority muscle groups (all six gives an even plan) (default back, shoulders, arms). They go first, get an extra set and the star. Sessions per week can be 2 to 5.
-- **Bike (light)**: on Hold, Minimum and Rest days the app can offer a short easy Yesoul ride (12 min to start, 10 on lifting-adjacent days, max 25, max 3 a week). Time only goes up when you log the seat as fine. A sore seat holds it, a very sore seat cuts it and splits the ride. Never on a Send It day.
+- **Bike (light)**: on Cruise, Quick Pump and Gains Nap days the app can offer a short easy Yesoul ride (12 min to start, 10 on days you also lift, max 25, max 3 a week, +2 minutes each ride). Never on a Send It day.
 - **Protein**: tap + Add on Home to log grams. Progress shows the weekly average, and the coach nags in the evening if you are behind.
 - **Accountability**: a coach line on Home and in the session review, with three voices (Mild, Drill sergeant, Brutal) in Settings. It only gets on you when you dodged: planned rest, short sleep and real soreness get a straight answer. Backing off a Send It day asks why, and "just don't feel like it" is counted. Progress opens with a weekly report card (sessions vs target, week streak, one thing to fix).
 - **Progress**: photos (front/side/back) and tape measurements come first, then an effort check, health averages and strength. The scale is optional and sits near the bottom. Photos stay on the phone and are not in the backup file.
-- **How**: two full-body workouts (A and B) alternate. Exercises that load the knee carry a reminder to stop if it gets sore.
+- **How**: two full-body workouts (A and B) alternate.
 - **Progression**: double progression on the Bowflex Xceed rod setting (steps of 5 lb per side). Hit the top of the rep range on every set with a rep in reserve and the next push session goes up one step.
 
 ## Files
@@ -28,7 +28,7 @@ Install, open, train. No account, no server: everything is stored on your phone.
 | `app.js` | Screens, storage, buttons |
 | `schedule-data.js` | Your calendar, one letter per day (M Mids, D Days, E Eves, O Off) |
 | `schedule-engine.js` | Shift hours, blocks, training windows |
-| `exercise-database.js` | Exercises, rep ranges, knee load, workouts A and B |
+| `exercise-database.js` | Exercises, rep ranges, workouts A and B |
 | `equipment-profiles.js` | Xceed rods and settings |
 | `coach-engine.js` | Mode picker, session builder, progression, records, weight trend |
 | `nutrition-engine.js` | Meal timing hints by shift |

@@ -242,7 +242,7 @@
         (open ? '<div class="ex-body">' +
           howTo(e.name, su, i) +
           '<div class="note">' + esc(ex.tips) + '</div><div class="note">' + esc(lastTxt) + '</div>' + (calibrating ? '' : '<div class="hint">' + esc(e.cal && e.cal.msg ? e.cal.msg : e.note) + '</div>') +
-          (ex.knee >= 2 ? '<div class="hint">Knee load: moderate. Stop if it gets sore.</div>' : '') + work + '</div>' : '') + '</div>';
+          work + '</div>' : '') + '</div>';
     }).join('');
     el.innerHTML = head + cards + '<div class="grid"><div class="row wide"><button class="danger" data-act="discard">Discard</button><button data-act="finish">Finish session</button></div></div>';
     if (scrollEx) { scrollEx = false; const cards = el.querySelectorAll('.ex-card'), c = cards[openEx]; if (c) window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 60)); }
@@ -470,7 +470,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.15</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.16</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -583,12 +583,12 @@
       case 'undopro': { const f = S.food[SS.ymd(todayDate())]; if (f && f.adds.length) { f.g -= f.adds.pop(); save(); closeModal(); render(); } break; }
       case 'bike': {
         const b = SS.bikePlan(ctx().mode, S.bikes, todayDate());
-        modal('<h3>Log bike ride</h3><label class="f" for="bkMin">Minutes</label><input id="bkMin" type="number" inputmode="numeric" value="' + (b ? (b.split ? Math.round(b.min / 2) : b.min) : 12) + '"><label class="f" for="bkSeat">How was the seat?</label><select id="bkSeat"><option value="fine">Fine</option><option value="sore">Sore</option><option value="bad">Very sore</option></select><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Cancel</button><button data-act="savebike">Save ride</button></div>');
+        modal('<h3>Log bike ride</h3><label class="f" for="bkMin">Minutes</label><input id="bkMin" type="number" inputmode="numeric" value="' + (b ? b.min : 12) + '"><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Cancel</button><button data-act="savebike">Save ride</button></div>');
         break;
       }
       case 'savebike': {
         const min = parseInt(($('#bkMin') || {}).value, 10); if (!(min > 0 && min < 180)) { toast('Enter the minutes you rode.'); break; }
-        S.bikes.push({ date: SS.ymd(todayDate()), min, seat: $('#bkSeat').value }); save(); closeModal(); render(); toast('Ride logged.'); break;
+        S.bikes.push({ date: SS.ymd(todayDate()), min }); save(); closeModal(); render(); toast('Ride logged.'); break;
       }
       case 'savemeasure': {
         const m = { date: SS.ymd(todayDate()) }; let any = false;
