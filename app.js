@@ -14,7 +14,7 @@
   const KEY = 'ss8';
   const blank = () => ({
     v: 8,
-    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal', priority: ['back', 'shoulders', 'arms'], equipment: 'xceed', setupDone: false, minutes: 60 },
+    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, cal: SS.NUTRITION_DEFAULTS.cal, pro: SS.NUTRITION_DEFAULTS.pro, water: SS.NUTRITION_DEFAULTS.water, voice: 'brutal', priority: ['back', 'shoulders', 'arms'], equipment: 'xceed', setupDone: false, minutes: 60, theme: 'blue', bg: 'charcoal' },
     readiness: {}, sessions: [], weights: [], measures: [], excuses: [], bikes: [], food: {}, overrides: {}, setups: {}, draft: null, lastBackup: null
   });
   let S;
@@ -62,7 +62,13 @@
   }
 
   // ---------- COACH VOICE ----------
-  const syncPriority = () => { SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
+  const THEMES = [['blue', 'Blue', '#1e88e5'], ['fire', 'Fire', '#ff5722'], ['venom', 'Venom', '#00c853'], ['violet', 'Violet', '#8e5cf7'], ['gold', 'Gold', '#ffb300'], ['pink', 'Pink', '#ec407a'], ['cyan', 'Cyan', '#00bcd4']];
+  const applyTheme = () => {
+    const t = THEMES.filter(x => x[0] === S.settings.theme)[0] || THEMES[0], root = document.documentElement;
+    root.dataset.theme = t[0]; root.dataset.bg = S.settings.bg === 'black' ? 'black' : 'charcoal';
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', S.settings.bg === 'black' ? '#000000' : '#0f1115');
+  };
+  const syncPriority = () => { applyTheme(); SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
   const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
   const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
   function coachLine(c) {
@@ -455,10 +461,12 @@
     const ov = Object.keys(S.overrides).sort();
     const inp = (id, label, v, type, extra) => '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" data-set="' + id + '" type="' + (type || 'text') + '" value="' + esc(v) + '" ' + (extra || '') + '>';
     const GL = [['back', 'Back'], ['shoulders', 'Shoulders'], ['arms', 'Arms'], ['chest', 'Chest'], ['legs', 'Legs'], ['core', 'Core']], pr = SS.priority;
+    const lookCard = '<div class="card wide"><h2>Look</h2><label class="f">Accent color</label><div class="swatches">' + THEMES.map(x => '<button class="swatch' + ((s.theme || 'blue') === x[0] ? ' on' : '') + '" data-act="theme" data-t="' + x[0] + '" style="background:' + x[2] + '" aria-label="' + x[1] + '"><span>' + x[1] + '</span></button>').join('') + '</div>' +
+      '<label class="f" for="bg">Background</label><select id="bg" data-set="bg"><option value="charcoal"' + (s.bg !== 'black' ? ' selected' : '') + '>Charcoal</option><option value="black"' + (s.bg === 'black' ? ' selected' : '') + '>Pure black</option></select></div>';
     const goalCard = '<div class="card wide"><h2>Your goal</h2><div class="note">Pick the muscles you want to build most, as many as you like. They go first, get an extra set, and get the star. Pick all of them for an even plan with no extra emphasis. Your workout time keeps the session from running long.</div><div class="chips">' +
       GL.map(o => '<label class="chip"><input type="checkbox" data-prio="' + o[0] + '"' + (pr.indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div>' +
       '<div class="small">Starting plan: back, shoulders, arms. Change it any time. The next session uses it.</div></div>';
-    $('#settings').innerHTML = '<div class="grid">' + goalCard +
+    $('#settings').innerHTML = '<div class="grid">' + lookCard + goalCard +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
       '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
       '<div class="card"><h2>Nutrition targets</h2>' + inp('cal', 'Calories per day', s.cal, 'number', 'inputmode="numeric"') + inp('pro', 'Protein (g)', s.pro, 'number', 'inputmode="numeric"') + inp('water', 'Water (oz)', s.water, 'number', 'inputmode="numeric"') +
@@ -470,7 +478,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.16</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.17</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -570,6 +578,7 @@
         Object.assign(S.settings, { name: $('#wzName').value.trim(), equipment: eqEl ? eqEl.value : 'xceed', priority: pr, target: +$('#wzTarget').value, minutes: +$('#wzMinutes').value, voice: $('#wzVoice').value, setupDone: true });
         syncPriority(); save(); closeModal(); show('home'); break;
       }
+      case 'theme': S.settings.theme = el.dataset.t; applyTheme(); save(); render(); break;
       case 'protein': {
         const ymd = SS.ymd(todayDate());
         modal('<h3>Protein today: ' + proToday(ymd) + ' / ' + S.settings.pro + ' g</h3><div class="row">' + [20, 30, 40, 50].map(g => '<button data-act="addpro" data-g="' + g + '">+' + g + '</button>').join('') + '</div><div class="row" style="margin-top:8px"><input id="proIn" type="number" inputmode="numeric" placeholder="Other grams"><button data-act="addpro" data-g="0" style="flex:0 0 80px">Add</button></div><div class="row" style="margin-top:8px"><button class="ghost" data-act="undopro">Undo last</button><button class="ghost" data-act="mclose">Close</button></div>');
@@ -651,7 +660,7 @@
     }
     if (t.dataset && t.dataset.set) {
       const k = t.dataset.set, num = ['goalFirst', 'goalLong', 'target', 'cal', 'pro', 'water', 'minutes'].includes(k);
-      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes') syncPriority(); save(); if (k === 'equipment' || k === 'minutes') render();
+      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes' || k === 'bg') syncPriority(); save(); if (k === 'equipment' || k === 'minutes') render();
     }
   });
 
