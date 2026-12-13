@@ -4,9 +4,9 @@
 window.SS = window.SS || {};
 SS.VOICE = {
   ready: {
-    mild: ['Push day. Warm up and get it done.', 'Good window to train. Let\'s go.', 'Today counts. Start the session.'],
-    sergeant: ['Push day. Start the session. Now.', 'The plan is set. Your only job is showing up.', 'No debate. Open the workout.'],
-    brutal: ['Push day. Quit scrolling and go lift, you legend.', 'The weights aren\'t going to lift themselves. Move.', 'Nobody ever got jacked by thinking about it. Start the session.', 'Future you is watching. Don\'t be a bitch, go train.']
+    mild: ['Send It day. Warm up and get it done.', 'Good window to train. Let\'s go.', 'Today counts. Start the session.'],
+    sergeant: ['Send It day. Start the session. Now.', 'The plan is set. Your only job is showing up.', 'No debate. Open the workout.'],
+    brutal: ['Send It day. Quit scrolling and go lift, you legend.', 'The weights aren\'t going to lift themselves. Move.', 'Nobody ever got jacked by thinking about it. Start the session.', 'Future you is watching. Don\'t be a bitch, go train.']
   },
   gap: {
     mild: ['It\'s been a few days. Easy one today gets you back on track.', 'Time to get back in. Even a short session counts.'],
@@ -40,8 +40,8 @@ SS.VOICE = {
   },
   excuse_ok: {
     mild: ['Fair enough. Rest up and come back strong.'],
-    sergeant: ['Valid reason. Recover, then be back on the next push day.'],
-    brutal: ['Fine, that\'s a real reason. Rest. But the next push day you\'re mine.']
+    sergeant: ['Valid reason. Recover, then be back on the next Send It day.'],
+    brutal: ['Fine, that\'s a real reason. Rest. But the next Send It day you\'re mine.']
   },
   excuse_lazy: {
     mild: ['Noted. Try for a short session instead of nothing.'],

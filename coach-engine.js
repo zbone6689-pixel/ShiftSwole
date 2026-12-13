@@ -10,11 +10,12 @@ window.SS = window.SS || {};
   SS.LEVELS = LEVELS;
   SS.KNEE_LABELS = ['Fine', 'Sore', 'Swollen', 'Bad'];
   SS.MODE_INFO = {
-    PUSH: { title: 'Push', blurb: 'Go for progress. Add reps or one rod step where earned.' },
-    HOLD: { title: 'Hold', blurb: 'Same settings as last time. Stop 2-3 reps short of failure.' },
-    MIN:  { title: 'Minimum', blurb: 'Three key lifts, two sets. In and out in about 15-20 minutes.' },
-    REST: { title: 'Rest', blurb: 'No lifting today. Easy walk or spin bike if you feel like it.' }
+    PUSH: { title: 'Send It', blurb: 'Full send. Go for progress. Add reps or one rod step where earned.' },
+    HOLD: { title: 'Cruise', blurb: 'Same settings as last time. Stop 2-3 reps short of failure.' },
+    MIN:  { title: 'Quick Pump', blurb: 'Three key lifts, two sets. In and out in about 15-20 minutes.' },
+    REST: { title: 'Gains Nap', blurb: 'No lifting today. Easy walk or spin bike if you feel like it.' }
   };
+  SS.modeName = m => (SS.MODE_INFO[m] ? SS.MODE_INFO[m].title : m).toUpperCase();
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 
   // 1) What the calendar alone says about today.
@@ -50,7 +51,7 @@ window.SS = window.SS || {};
     for (let i = 1; i <= 6; i++) if (dates.has(key(-i))) last7++;
 
     if (dates.has(key(-1)) && dates.has(key(-2))) { level = 0; reasons.push('You trained the last two days. Take today off.'); }
-    else if (dates.has(key(-1)) && level === 3) { level = 2; reasons.push('You trained yesterday, so no back-to-back push day.'); }
+    else if (dates.has(key(-1)) && level === 3) { level = 2; reasons.push('You trained yesterday, so no back-to-back Send It day.'); }
     if (last7 >= target && level > 0) { level = 0; reasons.push('You already have ' + last7 + ' sessions in the last 6 days (target ' + target + ' a week).'); }
 
     let pen = 0;

@@ -1,4 +1,4 @@
-// bike-engine.js: light, seat-friendly bike plan for the Yesoul. Never on a push day, never more than 3 rides a week.
+// bike-engine.js: light, seat-friendly bike plan for the Yesoul. Never on a Send It day, never more than 3 rides a week.
 // Time goes up slowly (2 min) only when the last ride's seat comfort was "fine". Sore seat holds it, a very sore seat cuts it and splits the ride.
 window.SS = window.SS || {};
 SS.BIKE = { MAX_WEEK: 3, START: 12, CAP: 25, FLOOR: 8 };

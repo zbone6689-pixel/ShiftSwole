@@ -129,15 +129,15 @@
       ['PUSH', 'HOLD', 'MIN', 'REST'].filter(x => x !== c.mode).map(x => '<button class="ghost tiny" data-act="mode" data-v="' + x + '">' + SS.MODE_INFO[x].title + '</button>').join('') +
       (modeOverride ? '<button class="ghost tiny" data-act="mode" data-v="">Auto</button>' : '') + '</div>';
     if (S.draft) {
-      mission = '<div class="card c-mission mission ' + S.draft.mode + '"><div class="mhead"><span class="badge m-' + S.draft.mode + '">' + S.draft.mode + '</span> <b>Session in progress</b></div>' +
+      mission = '<div class="card c-mission mission ' + S.draft.mode + '"><div class="mhead"><span class="badge m-' + S.draft.mode + '">' + SS.modeName(S.draft.mode) + '</span> <b>Session in progress</b></div>' +
         '<div class="mscroll"><div class="note">' + esc(S.draft.label) + '</div></div><div class="mfoot"><button class="full" data-act="gotrain">Resume</button></div></div>';
     } else if (c.done) {
       const names = c.done.exercises.map(e => e.name).join(', ');
-      mission = '<div class="card c-mission mission PUSH"><div class="mhead"><b>Done for today</b></div><div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(c.done.workout ? 'Workout ' + c.done.workout : 'Session') + ' · ' + c.done.mode + '</div><div class="note">' + esc(names) + '</div></div></div>';
+      mission = '<div class="card c-mission mission PUSH"><div class="mhead"><b>Done for today</b></div><div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(c.done.workout ? 'Workout ' + c.done.workout : 'Session') + ' · ' + SS.modeName(c.done.mode) + '</div><div class="note">' + esc(names) + '</div></div></div>';
     } else {
       const reasons = '<ul class="reasons">' + c.d.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
       if (c.mode === 'REST' || !c.plan) {
-        mission = '<div class="card c-mission mission REST"><div class="mhead"><span class="badge m-REST">REST</span> <b>' + m.title + ' day</b></div>' +
+        mission = '<div class="card c-mission mission REST"><div class="mhead"><span class="badge m-REST">' + SS.modeName('REST') + '</span> <b>Rest day</b></div>' +
           '<div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(m.blurb) + '</div>' + reasons + bikeBox(c) + '</div><div class="mfoot">' + switcher + '</div></div>';
       } else {
         const lines = c.plan.exercises.map(e => {
@@ -145,7 +145,7 @@
           const sett = p.setting ? p.setting + '/side' : 'find your setting';
           return '<div class="ex-line"><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><span>' + sett + ' · ' + e.sets + '×' + p.reps + '</span></div>';
         }).join('');
-        mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + c.mode + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts</span></div>' +
+        mission = '<div class="card c-mission mission ' + c.mode + '"><div class="mhead"><span class="badge m-' + c.mode + '">' + SS.modeName(c.mode) + '</span> <b>' + esc(c.plan.label) + '</b> <span class="small">' + c.plan.exercises.length + ' lifts</span></div>' +
           '<div class="mscroll">' + coachHtml(coachLine(c)) + lines + '<div class="small">★ focus: ' + SS.priority.join(', ') + '</div>' + reasons + bikeBox(c) + '<div class="note">' + esc(m.blurb) + '</div></div>' +
           '<div class="mfoot"><button class="full startbtn" data-act="start">Start session</button>' + switcher + '</div></div>';
       }
@@ -221,7 +221,7 @@
     const el = $('#train'), d = S.draft;
     if (!d) { el.innerHTML = '<div class="grid"><div class="card"><h2>No session running</h2><div class="note">Start from today\'s mission on Home.</div><button class="full" data-nav="home">Go to Home</button></div></div>'; return; }
     const head = '<div class="pill"><button class="ghost" data-act="rest">Rest timer 75s</button><span id="restLbl" class="small" style="align-self:center;flex:0 0 70px"></span></div>' +
-      '<div style="padding:4px 14px"><span class="badge m-' + d.mode + '">' + d.mode + '</span> <b>' + esc(d.label) + '</b> <span class="small">★ = focus</span></div>';
+      '<div style="padding:4px 14px"><span class="badge m-' + d.mode + '">' + SS.modeName(d.mode) + '</span> <b>' + esc(d.label) + '</b> <span class="small">★ = focus</span></div>';
     const cards = d.ex.map((e, i) => {
       const ex = SS.EXERCISES[e.name], su = getSetup(e.name), open = i === openEx;
       const hist = SS.history(e.name, S.sessions); const last = hist[hist.length - 1];
@@ -281,7 +281,7 @@
   function reviewModal(sess, prs) {
     const rows = sess.exercises.map(e => {
       const v = SS.verdict(e.name, e, sess.mode), nx = SS.prescribe(e.name, 'PUSH', S.sessions, todayDate());
-      return '<div class="ex-line"><b>' + esc(e.name) + '</b><span class="vchip v-' + v.key + '">' + v.label + '</span></div><div class="small" style="margin-bottom:4px">' + esc(v.text + (nx.setting ? ' Next push: ' + nx.setting + ' per side.' : '')) + '</div>';
+      return '<div class="ex-line"><b>' + esc(e.name) + '</b><span class="vchip v-' + v.key + '">' + v.label + '</span></div><div class="small" style="margin-bottom:4px">' + esc(v.text + (nx.setting ? ' Next Send It: ' + nx.setting + ' per side.' : '')) + '</div>';
     }).join('');
     const vs = sess.exercises.map(e => SS.verdict(e.name, e, sess.mode).key), cnt = k => vs.filter(x => x === k).length;
     const sit = prs.length ? 'pr' : cnt('heavy') > cnt('right') ? 'heavy' : cnt('light') > cnt('right') ? 'light' : cnt('right') ? 'right' : 'done';
@@ -401,10 +401,10 @@
     // Effort
     const rated = []; S.sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(sx => { if (sx.mode === 'PUSH') (sx.exercises || []).forEach(e => { if (['right', 'light', 'heavy'].includes(e.verdict)) rated.push(e.verdict); }); });
     const rr = rated.slice(-24), cnt = k => rr.filter(x => x === k).length, pct = k => rr.length ? Math.round(cnt(k) / rr.length * 100) : 0;
-    let eAdv = 'Do a few push days and this will tell you if you are hitting the productive zone.';
+    let eAdv = 'Do a few Send It days and this will tell you if you are hitting the productive zone.';
     if (rr.length >= 6) eAdv = pct('right') >= 60 ? 'Most of your work is in the productive zone. Keep logging reps left honestly.' : pct('light') >= pct('heavy') ? 'You are going too light too often. Trust the rep prompts and add resistance when you finish with 3 or more reps left.' : 'You are going too heavy too often. Reps should reach the bottom of the range. Drop a step when they do not.';
     const effort = '<div class="card"><h3>Effort check</h3>' + (rr.length ? '<div class="effbar"><i class="v-right" style="flex:' + pct('right') + '"></i><i class="v-light" style="flex:' + pct('light') + '"></i><i class="v-heavy" style="flex:' + pct('heavy') + '"></i></div>' +
-      '<div class="small">Right on ' + pct('right') + '% · Too light ' + pct('light') + '% · Too heavy ' + pct('heavy') + '% (last ' + rr.length + ' lifts on push days)</div>' : '') + '<div class="note">' + eAdv + '</div></div>';
+      '<div class="small">Right on ' + pct('right') + '% · Too light ' + pct('light') + '% · Too heavy ' + pct('heavy') + '% (last ' + rr.length + ' lifts on Send It days)</div>' : '') + '<div class="note">' + eAdv + '</div></div>';
 
     // Health
     const rd = Object.keys(S.readiness).filter(k => k >= dayAgo(13)).map(k => S.readiness[k]);
@@ -443,7 +443,7 @@
 
     const VL = { right: 'Right on', light: 'Too light', heavy: 'Too heavy', plan: 'On plan' };
     const hist = '<div class="card wide"><h3>History</h3>' + (S.sessions.length ? S.sessions.slice().reverse().slice(0, 20).map(s =>
-      '<details><summary>' + s.date + ' · ' + (s.workout ? 'Workout ' + s.workout : 'Session') + ' · ' + s.mode + '</summary>' +
+      '<details><summary>' + s.date + ' · ' + (s.workout ? 'Workout ' + s.workout : 'Session') + ' · ' + SS.modeName(s.mode) + '</summary>' +
       s.exercises.map(e => '<div class="note">' + esc(e.name) + ': ' + (e.setting ? e.setting + '/side × ' : 'bodyweight × ') + e.sets.map(x => x.reps).join(', ') + (VL[e.verdict] ? ' · ' + VL[e.verdict] : '') + '</div>').join('') + (s.note ? '<div class="small">' + esc(s.note) + '</div>' : '') + '</details>').join('') : '<div class="note">No sessions yet.</div>') + '</div>';
     $('#progress').innerHTML = '<div class="grid">' + reportCard() + look + effort + health + str + cons + wCard + hist + '</div>';
     renderPhotos();
@@ -470,7 +470,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.11</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.12</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
