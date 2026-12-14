@@ -114,11 +114,22 @@
     return '<div class="bikebox"><b>' + esc(b.title) + ' (optional): ' + esc(b.text) + '</b> <button class="ghost tiny" data-act="bike">Log it</button> <button class="ghost tiny" data-act="cardiosw">' + (kind === 'row' ? 'Use bike' : 'Use rower') + '</button><div class="small">' + esc(b.note) + ' ' + esc(b.tips) + '</div></div>';
   }
 
+  // Ideal sleep: tonight's bedtime to tomorrow's wake time (both come from the day slots).
+  function sleepLine(c, sl) {
+    if (!sl || sl.bed == null) return '';
+    let txt = 'Ideal sleep: bed ' + SS.fmtMin(sl.bed);
+    const nx = SS.daySlots(SS.addDays(c.today, 1), {});
+    if (nx && nx.wake != null) {
+      const dur = nx.wake + 1440 - sl.bed;
+      if (dur >= 180 && dur <= 720) txt = 'Ideal sleep: ' + SS.fmtMin(sl.bed) + ' to ' + SS.fmtMin(nx.wake) + ' · ' + Math.floor(dur / 60) + 'h' + (dur % 60 ? ' ' + (dur % 60) + 'm' : '');
+    }
+    return '<div class="sleepline">' + esc(txt) + '</div>';
+  }
   function slotsHtml(c) {
     const sl = SS.daySlots(c.today, { mode: c.mode, est: c.plan && c.plan.est });
     const r = sl.rows.find(x => x.k === 'Lift');
     if (!r) return '<div class="note">' + esc(SS.trainWindow(c.today)) + '</div>';
-    return '<div class="slots"><div class="slot lift"><span class="sk">Lift</span><b>' + esc(r.t) + '</b></div></div>';
+    return '<div class="slots"><div class="slot lift"><span class="sk">Lift</span><b>' + esc(r.t) + '</b></div></div>' + sleepLine(c, sl);
   }
 
   function planLines(plan, mode) {
@@ -620,7 +631,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.30</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.31</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
