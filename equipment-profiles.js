@@ -25,7 +25,15 @@ SS.EQKINDS = {
   rods:  { step: 5, min: 5, max: 105, factor: 2, suffix: '/side',    word: 'per side',      prompt: 'Set each side to', start: { compound: 30, isolation: 15 } },
   stack: { step: 5, min: 5, max: 300, factor: 1, suffix: ' lb',      word: 'lb',            prompt: 'Move the pin to',  start: { compound: 60, isolation: 30 } },
   db:    { step: 5, min: 5, max: 150, factor: 2, suffix: ' lb each', word: 'lb each hand',  prompt: 'Pick dumbbells of', start: { compound: 30, isolation: 15 } },
-  one:   { step: 5, min: 5, max: 150, factor: 1, suffix: ' lb',      word: 'lb',            prompt: 'Pick a dumbbell of', start: { compound: 30, isolation: 15 } }
+  one:   { step: 5, min: 5, max: 150, factor: 1, suffix: ' lb',      word: 'lb',            prompt: 'Pick a dumbbell of', start: { compound: 30, isolation: 15 } },
+  // Barbell and squat rack: total lb on the bar, bar included (a 45 lb bar plus plates).
+  bar:   { step: 5, min: 25, max: 600, factor: 1, suffix: ' lb on the bar', word: 'lb total', prompt: 'Load the bar to', start: { compound: 65, isolation: 45 } },
+  // Smith machine: lb of plates you add (the bar itself is not counted, it differs between machines).
+  smith: { step: 5, min: 5, max: 500, factor: 1, suffix: ' lb of plates', word: 'lb of plates', prompt: 'Load plates totaling', start: { compound: 45, isolation: 25 } },
+  // Plate-loaded machines (iso-lateral, leg press): plates on each side.
+  plate: { step: 5, min: 5, max: 400, factor: 2, suffix: ' lb/side', word: 'lb per side', prompt: 'Load each side with', start: { compound: 25, isolation: 15 } },
+  // Kettlebells come in jumps of about 4 kg (9 lb).
+  kb:    { step: 9, min: 9, max: 108, factor: 1, suffix: ' lb', word: 'lb', prompt: 'Pick a kettlebell of', start: { compound: 27, isolation: 18 } }
 };
 SS.eq = name => {
   const ex = (SS.EXERCISES || {})[name] || {}, k = SS.EQKINDS[ex.eq || 'rods'];

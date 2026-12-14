@@ -76,3 +76,11 @@ The coach has about 215 lines across 22 situations in three voices (Mild, Drill 
 
 ## Illustrated animations with muscles (V8.29)
 The "Show animation" drawing is now a shaded figure with depth (far arm and leg behind, torso, head, shoes) instead of a stick figure. The main muscle glows orange and gets brighter toward the hard part of the rep, helper muscles glow amber, and a legend under the drawing names them. Squat, Stiff Leg Dead Lift and Calf Raise (and their dumbbell and gym versions) now have animations too. The poses are the same joint data as before, so every lift still works. Muscle assignments live in `SS.ANIM_MUSCLES` in animations.js.
+
+## Commercial gym lifts, custom workouts, rowing (V8.30)
+- New equipment kinds: barbell (total lb on the bar), Smith machine (lb of plates), plate-loaded machines like iso-lateral and leg press (lb per side), kettlebells (9 lb steps). 28 new lifts with how-tos; most reuse an existing animation.
+- The exercise picker groups lifts by muscle (Back, Chest, Shoulders, Arms, Legs, Core), has search, and filters by Xceed / Gym / Dumbbells / All.
+- Train tab: "Create my own workout" (name, pick lifts, sets, reorder, edit, delete). Custom workouts do not change the A, B, C, D rotation.
+- "+ Add a lift" on any workout card adds it every time (remove with the x). Inside a session, "+ Add a lift (today only)" and "Swap this lift".
+- Cardio: choose Bike or Rower on the Home cardio card. They progress separately (rower starts at 10 min, caps at 20).
+- Stored in `S.custom` and `S.addons` (both included in the JSON backup).

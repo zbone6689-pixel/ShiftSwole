@@ -15,13 +15,13 @@
   const blank = () => ({
     v: 8,
     settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, voice: 'brutal', priority: ['back', 'shoulders', 'arms'], equipment: 'xceed', setupDone: false, phase: 'build', minutes: 60, theme: 'blue', bg: 'charcoal' },
-    readiness: {}, sessions: [], weights: [], measures: [], excuses: [], bikes: [], overrides: {}, setups: {}, draft: null, lastBackup: null
+    readiness: {}, sessions: [], weights: [], measures: [], excuses: [], bikes: [], custom: [], addons: {}, overrides: {}, setups: {}, draft: null, lastBackup: null
   });
   let S;
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.bikes = S.bikes || []; S.settings = Object.assign(blank().settings, o.settings); return; }
+      if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.bikes = S.bikes || []; S.custom = S.custom || []; S.addons = S.addons || {}; S.settings = Object.assign(blank().settings, o.settings); return; }
     } catch (e) { /* fall through to a blank state */ }
     S = blank();
     try { // carry over what V7 stored
@@ -56,8 +56,15 @@
     SS.phase = r.phase;
   }
   const effTarget = () => SS.phaseTarget(S.settings.target);
+  const wName = s => /^X/.test(s.workout || '') ? (s.label || 'My workout') : 'Workout ' + s.workout;
+  function syncCustom() {
+    Object.keys(SS.TEMPLATES).forEach(k => { if (/^X/.test(k)) delete SS.TEMPLATES[k]; });
+    S.custom = (S.custom || []).map(w => ({ id: w.id, name: w.name, ex: (w.ex || []).filter(e => SS.EXERCISES[e.name]) }));
+    S.custom.forEach(w => { SS.TEMPLATES[w.id] = { label: w.name, custom: true, exercises: w.ex.map(e => ({ name: e.name, sets: e.sets })), min: w.ex.slice(0, 3).map(e => e.name) }; });
+    SS.addons = {}; Object.keys(S.addons || {}).forEach(k => { SS.addons[k] = (S.addons[k] || []).filter(a => SS.EXERCISES[a.name]); });
+  }
   function ctx() {
-    syncPhase();
+    syncPhase(); syncCustom();
     const today = todayDate(), ymd = SS.ymd(today), r = S.readiness[ymd] || {};
     const readiness = { sleep: r.sleep, energy: r.energy, sore: r.sore };
     const d = SS.decide({ date: today, sessions: S.sessions, readiness, target: effTarget() });
@@ -103,8 +110,8 @@
 
   function bikeBox(c) {
     if (c.done && c.mode === 'PUSH') return '';
-    const b = SS.bikePlan(c.mode, S.bikes, c.today); if (!b) return '';
-    return '<div class="bikebox"><b>Light bike (optional): ' + esc(b.text) + '</b> <button class="ghost tiny" data-act="bike">Log ride</button><div class="small">' + esc(b.note) + ' ' + esc(SS.BIKE_TIPS) + '</div></div>';
+    const kind = S.settings.cardio === 'row' ? 'row' : 'bike', b = SS.bikePlan(c.mode, S.bikes, c.today, kind); if (!b) return '';
+    return '<div class="bikebox"><b>' + esc(b.title) + ' (optional): ' + esc(b.text) + '</b> <button class="ghost tiny" data-act="bike">Log it</button> <button class="ghost tiny" data-act="cardiosw">' + (kind === 'row' ? 'Use bike' : 'Use rower') + '</button><div class="small">' + esc(b.note) + ' ' + esc(b.tips) + '</div></div>';
   }
 
   function slotsHtml(c) {
@@ -184,7 +191,7 @@
         '<div class="mscroll"><div class="note">' + esc(S.draft.label) + '</div></div><div class="mfoot"><button class="full" data-act="gotrain">Resume</button></div></div>';
     } else if (c.done) {
       const names = c.done.exercises.map(e => e.name).join(', ');
-      mission = '<div class="card c-mission mission PUSH"><div class="mhead"><b>Done for today</b></div><div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(c.done.workout ? 'Workout ' + c.done.workout : 'Session') + ' · ' + SS.modeName(c.done.mode) + '</div><div class="note">' + esc(names) + '</div></div></div>';
+      mission = '<div class="card c-mission mission PUSH"><div class="mhead"><b>Done for today</b></div><div class="mscroll">' + coachHtml(coachLine(c)) + '<div class="note">' + esc(c.done.workout ? wName(c.done) : 'Session') + ' · ' + SS.modeName(c.done.mode) + '</div><div class="note">' + esc(names) + '</div></div></div>';
     } else {
       const reasons = '<ul class="reasons">' + c.d.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
       if (c.mode === 'REST' || !c.plan) {
@@ -233,16 +240,70 @@
     const plan = force ? SS.planSession(mode, S.sessions, c.d.kneeLimit, force) : c.plan; if (!plan) return;
     S.draft = {
       date: c.ymd, mode, workout: plan.workout, label: plan.label, ts: Date.now(),
-      ex: plan.exercises.map(e => {
-        const p = SS.prescribePhase(e.name, mode, S.sessions, c.today), bw = !!SS.EXERCISES[e.name].bodyweight;
-        return {
-          name: e.name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false,
-          cal: (!bw && p.setting == null) ? { tries: [], locked: false, skipped: false, next: null, msg: '', cur: { reps: '', rir: '' } } : null,
-          sets: Array.from({ length: e.sets }, () => ({ reps: '', rir: '' }))
-        };
-      })
+      ex: plan.exercises.map(e => buildEx(e.name, e.sets, mode, c.today))
     };
     openEx = 0; save(); show('train');
+  }
+  function buildEx(name, nSets, mode, today) {
+    const p = SS.prescribePhase(name, mode, S.sessions, today), bw = !!SS.EXERCISES[name].bodyweight;
+    return {
+      name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false,
+      cal: (!bw && p.setting == null) ? { tries: [], locked: false, skipped: false, next: null, msg: '', cur: { reps: '', rir: '' } } : null,
+      sets: Array.from({ length: nSets }, () => ({ reps: '', rir: '' }))
+    };
+  }
+
+  // ---------- exercise picker (grouped by muscle) + custom workouts + add-ons ----------
+  const GROUPS = [['back', 'Back'], ['chest', 'Chest'], ['shoulders', 'Shoulders'], ['arms', 'Arms'], ['legs', 'Legs'], ['core', 'Core']];
+  const EQLABEL = { rods: 'Xceed', bar: 'Barbell', smith: 'Smith', plate: 'Plate machine', db: 'Dumbbells', one: 'Dumbbell', stack: 'Machine', kb: 'Kettlebell' };
+  const eqLabel = n => SS.EXERCISES[n].bodyweight ? 'Bodyweight' : (EQLABEL[SS.eq(n).kind] || '');
+  let pk = null, cb = null;
+  function pickerList() {
+    const q = (pk.q || '').trim().toLowerCase();
+    const out = GROUPS.map(g => {
+      const names = Object.keys(SS.EXERCISES).filter(n => SS.EXERCISES[n].group === g[0] && SS.allowedIn(n, pk.filter) && (!q || n.toLowerCase().indexOf(q) >= 0) && pk.have.indexOf(n) < 0);
+      if (!names.length) return '';
+      return '<div class="pkgroup"><div class="pkhead">' + g[1] + '</div>' + names.map(n => '<button class="pkitem' + (pk.sel.indexOf(n) >= 0 ? ' on' : '') + '" data-act="pkpick" data-n="' + esc(n) + '"><span>' + (pk.sel.indexOf(n) >= 0 ? '✓ ' : '') + esc(n) + '</span><span class="small">' + esc(eqLabel(n)) + '</span></button>').join('') + '</div>';
+    }).join('');
+    return out || '<div class="note">Nothing matches. Try another equipment filter.</div>';
+  }
+  function openPicker(opts) {
+    pk = Object.assign({ filter: SS.profile || 'xceed', q: '', sel: [], have: [], mode: 'custom', title: 'Pick lifts' }, opts);
+    pickerModal();
+  }
+  function pickerModal() {
+    const multi = pk.mode !== 'swap';
+    modal('<h3>' + esc(pk.title) + '</h3><input id="pkQ" type="search" placeholder="Search lifts" value="' + esc(pk.q) + '" autocomplete="off">' +
+      '<div class="chips">' + [['xceed', 'Xceed'], ['gym', 'Gym'], ['dumbbells', 'Dumbbells'], ['all', 'All']].map(f => '<button class="' + (pk.filter === f[0] ? 'on' : '') + '" data-act="pkfilter" data-f="' + f[0] + '">' + f[1] + '</button>').join('') + '</div>' +
+      '<div id="pkList" class="pklist">' + pickerList() + '</div>' +
+      '<div class="row" style="margin-top:12px"><button class="ghost" data-act="pkcancel">Cancel</button>' + (multi ? '<button data-act="pkdone" id="pkDone">Add ' + pk.sel.length + ' lift' + (pk.sel.length === 1 ? '' : 's') + '</button>' : '') + '</div>');
+  }
+  function builderModal() {
+    const est = SS.estMinutes(cb.ex);
+    const rows = cb.ex.map((e, i) => '<div class="cbrow"><div class="cbname"><b>' + esc(e.name) + '</b><div class="small">' + esc(SS.EXERCISES[e.name].group) + ' · ' + esc(eqLabel(e.name)) + '</div></div>' +
+      '<div class="cbctl"><button class="ghost tiny" data-act="cbsets" data-i="' + i + '" data-d="-1" aria-label="Fewer sets">−</button><span class="cbsets">' + e.sets + ' sets</span><button class="ghost tiny" data-act="cbsets" data-i="' + i + '" data-d="1" aria-label="More sets">+</button>' +
+      '<button class="ghost tiny" data-act="cbmove" data-i="' + i + '" data-d="-1" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>↑</button><button class="ghost tiny" data-act="cbmove" data-i="' + i + '" data-d="1" aria-label="Move down"' + (i === cb.ex.length - 1 ? ' disabled' : '') + '>↓</button><button class="ghost tiny" data-act="cbrm" data-i="' + i + '" aria-label="Remove">✕</button></div></div>').join('');
+    modal('<h3>' + (cb.id ? 'Edit workout' : 'New workout') + '</h3><label class="f" for="cbName">Name</label><input id="cbName" type="text" maxlength="30" value="' + esc(cb.name) + '" placeholder="Example: Chest and arms">' +
+      (rows || '<div class="note">No lifts yet. Add some from the list.</div>') + '<button class="full ghost" style="margin-top:8px" data-act="cbadd">+ Add lifts</button>' +
+      '<div class="small" style="margin-top:6px">' + cb.ex.length + ' lifts · about ' + est + ' min</div>' +
+      '<div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Cancel</button><button data-act="cbsave">Save workout</button></div>');
+  }
+  const cbKeepName = () => { const n = $('#cbName'); if (n && cb) cb.name = n.value; };
+  function nextCustomId() { let n = 1; while (S.custom.some(w => w.id === 'X' + n)) n++; return 'X' + n; }
+  function customCards(mode) {
+    const c = ctx();
+    const cards = S.custom.map(w => {
+      const p = SS.planSession(mode, S.sessions, c.d.kneeLimit, w.id);
+      return '<div class="card wkcard"><div class="row" style="align-items:center;gap:8px"><b style="flex:1;min-width:0">' + esc(w.name) + '</b><span class="badge" style="background:#455a64">Mine</span></div>' +
+        '<div class="small">' + p.exercises.length + ' lifts · ~' + p.est + ' min</div>' + planLines(p, mode) +
+        '<button class="full" style="margin-top:8px" data-act="startw" data-w="' + w.id + '">Start ' + esc(w.name) + '</button>' +
+        '<div class="row" style="margin-top:6px"><button class="ghost" data-act="cbedit" data-w="' + w.id + '">Edit</button><button class="ghost" data-act="cbdel" data-w="' + w.id + '">Delete</button></div></div>';
+    }).join('');
+    return cards + '<div class="card"><button class="full" data-act="cbnew">+ Create my own workout</button><div class="small" style="margin-top:6px">Pick lifts by muscle group. Your workouts sit outside the A, B, C, D rotation.</div></div>';
+  }
+  function addonLines(w) {
+    const a = S.addons[w] || []; if (!a.length) return '';
+    return '<div class="small" style="margin-top:4px">Added by you: ' + a.map((x, i) => esc(x.name) + ' <button class="ghost tiny" data-act="rmaddon" data-w="' + w + '" data-i="' + i + '" aria-label="Remove ' + esc(x.name) + '">✕</button>').join(' ') + '</div>';
   }
   const getSetup = name => S.setups[name] || { seat: '', pulley: '' };
   const animOn = {};
@@ -260,7 +321,7 @@
     const c = e.cal, guess = c.next || SS.startGuess(e.name), EQ = SS.eq(e.name), combo = EQ.kind === 'rods' ? SS.rodCombo(guess) : null;
     const tries = c.tries.map(t => '<div class="small">' + SS.unit(e.name, t.setting) + ': ' + t.reps + ' reps, ' + t.rir + (t.rir === 4 ? '+' : '') + ' left → ' + esc(t.verdictText || '') + '</div>').join('');
     return '<div class="calpanel"><b>Find your setting</b> <span class="small">try ' + (c.tries.length + 1) + ' of 4</span>' +
-      '<div class="note">' + EQ.prompt + ' <b>' + guess + '</b>' + (combo ? ' (' + combo.join(' + ') + ')' : (EQ.kind === 'rods' ? '' : ' lb')) + '. Do as many clean reps as you can and stop when you have about 2 left. Then enter what happened.</div>' +
+      '<div class="note">' + EQ.prompt + ' <b>' + guess + '</b>' + (combo ? ' (' + combo.join(' + ') + ')' : (EQ.kind === 'rods' ? '' : EQ.kind === 'plate' ? ' lb per side' : ' lb')) + '. Do as many clean reps as you can and stop when you have about 2 left. Then enter what happened.</div>' +
       (c.msg ? '<div class="hint">' + esc(c.msg) + '</div>' : '') + tries +
       '<div class="setrow"><span class="small">Try</span><input type="number" inputmode="numeric" min="0" max="60" placeholder="Reps" value="' + esc(c.cur.reps) + '" data-in="calreps" data-i="' + i + '">' +
       '<select data-in="calrir" data-i="' + i + '"><option value="">Reps left</option>' + ['0', '1', '2', '3', '4'].map(v => '<option value="' + v + '"' + (String(c.cur.rir) === v ? ' selected' : '') + '>' + (v === '0' ? '0 (failure)' : v === '4' ? '4+' : v) + ' left</option>').join('') + '</select></div>' +
@@ -272,10 +333,10 @@
     const cards = ['A', 'B', 'C', 'D'].map(w => {
       const p = SS.planSession(mode, S.sessions, c.d.kneeLimit, w);
       return '<div class="card wkcard"><div class="row" style="align-items:center;gap:8px"><b style="flex:1;min-width:0">' + esc(p.label) + '</b>' + (w === nextW ? '<span class="badge m-PUSH">Next up</span>' : (w === 'D' && SS.phase !== 'build' ? '<span class="badge" style="background:#455a64">Build only</span>' : '')) + '</div>' +
-        '<div class="small">' + p.exercises.length + ' lifts · ~' + p.est + ' min' + (p.setups > 1 ? ' · ' + p.setups + ' setups' : '') + '</div>' + planLines(p, mode) + setupsLine(p).replace('class="small"', 'class="small" style="margin-top:4px"') +
-        '<button class="full" style="margin-top:8px" data-act="startw" data-w="' + w + '">Start ' + esc(p.label) + '</button></div>';
+        '<div class="small">' + p.exercises.length + ' lifts · ~' + p.est + ' min' + (p.setups > 1 ? ' · ' + p.setups + ' setups' : '') + '</div>' + planLines(p, mode) + setupsLine(p).replace('class="small"', 'class="small" style="margin-top:4px"') + addonLines(w) +
+        '<button class="full" style="margin-top:8px" data-act="startw" data-w="' + w + '">Start ' + esc(p.label) + '</button><button class="ghost full" style="margin-top:6px" data-act="addlift" data-w="' + w + '">+ Add a lift to ' + esc(p.label.split(':')[0]) + '</button></div>';
     }).join('');
-    return '<div class="grid"><div class="card"><h2>Workouts</h2>' + note + '</div>' + cards + '</div>';
+    return '<div class="grid"><div class="card"><h2>Workouts</h2>' + note + '</div>' + cards + customCards(mode) + '</div>';
   }
   function renderTrain() {
     const el = $('#train'), d = S.draft;
@@ -303,9 +364,9 @@
         (open ? '<div class="ex-body">' +
           howTo(e.name, su, i) +
           '<div class="note">' + esc(ex.tips) + '</div><div class="note">' + esc(lastTxt) + '</div>' + (calibrating ? '' : '<div class="hint">' + esc(e.cal && e.cal.msg ? e.cal.msg : e.note) + '</div>') +
-          work + '</div>' : '') + '</div>';
+          work + (e.done || e.sets.some(x => +x.reps > 0) ? '' : '<button class="ghost full" style="margin-top:6px" data-act="swap" data-i="' + i + '">Swap this lift</button>') + '</div>' : '') + '</div>';
     }).join('');
-    el.innerHTML = head + cards + '<div class="grid"><div class="row wide"><button class="danger" data-act="discard">Discard</button><button data-act="finish">Finish session</button></div></div>';
+    el.innerHTML = head + cards + '<div class="grid"><div class="row wide"><button class="ghost" data-act="sessadd">+ Add a lift (today only)</button></div><div class="row wide"><button class="danger" data-act="discard">Discard</button><button data-act="finish">Finish session</button></div></div>';
     if (scrollEx) { scrollEx = false; const cards = el.querySelectorAll('.ex-card'), c = cards[openEx]; if (c) window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 60)); }
   }
   let scrollEx = false;
@@ -358,7 +419,7 @@
     if (!exs.length) { toast('Log at least one set first, or discard the session.'); return; }
     if (exs.some(e => !SS.EXERCISES[e.name].bodyweight && !e.setting)) { toast('Pick a rod setting for every lift you logged.'); return; }
     const before = SS.records(S.sessions).best;
-    const sess = { date: d.date, ts: Date.now(), mode: d.mode, workout: d.workout, phase: SS.phase, note: ($('#sessNote') || {}).value || '', exercises: exs };
+    const sess = { date: d.date, ts: Date.now(), mode: d.mode, workout: d.workout, label: /^X/.test(d.workout || '') ? d.label : undefined, phase: SS.phase, note: ($('#sessNote') || {}).value || '', exercises: exs };
     S.sessions.push(sess);
     const after = SS.records(S.sessions).best;
     const prs = Object.keys(after).filter(k => after[k].date === d.date && (before[k] && after[k].value > before[k].value));
@@ -461,7 +522,7 @@
     const sit = n >= tgt ? 'week_hit' : lazy ? 'excuse_lazy' : n === 0 ? 'week_zero' : n >= tgt - 1 ? 'week_close' : 'week_mid';
     return '<div class="card wide"><h2>This week</h2>' + coachHtml(voice(sit, { n: n, t: tgt, left: Math.max(0, tgt - n), w: streak })) +
       '<div class="row" style="margin:6px 0"><div><div class="stat">' + n + '/' + tgt + '</div><div class="small">sessions, last 7 days</div></div><div><div class="stat">' + streak + '</div><div class="small">week streak</div></div><div><div class="stat">' + lazy + '</div><div class="small">lazy excuses</div></div></div>' +
-      '<div class="note">Bike: ' + bikeMin + ' min this week.</div>' +
+      '<div class="note">Cardio (bike or rower): ' + bikeMin + ' min this week.</div>' +
       '<div class="note"><b>Fix this:</b> ' + esc(fix) + '</div></div>';
   }
   function renderProgress() {
@@ -526,7 +587,7 @@
 
     const VL = { right: 'Right on', light: 'Too light', heavy: 'Too heavy', plan: 'On plan' };
     const hist = '<div class="card wide"><h3>History</h3>' + (S.sessions.length ? S.sessions.slice().reverse().slice(0, 20).map(s =>
-      '<details><summary>' + s.date + ' · ' + (s.workout ? 'Workout ' + s.workout : 'Session') + ' · ' + SS.modeName(s.mode) + '</summary>' +
+      '<details><summary>' + s.date + ' · ' + (s.workout ? wName(s) : 'Session') + ' · ' + SS.modeName(s.mode) + '</summary>' +
       s.exercises.map(e => '<div class="note">' + esc(e.name) + ': ' + (e.setting ? SS.unit(e.name, e.setting) + ' × ' : 'bodyweight × ') + e.sets.map(x => x.reps).join(', ') + (VL[e.verdict] ? ' · ' + VL[e.verdict] : '') + '</div>').join('') + (s.note ? '<div class="small">' + esc(s.note) + '</div>' : '') + '</details>').join('') : '<div class="note">No sessions yet.</div>') + '</div>';
     $('#progress').innerHTML = '<div class="grid">' + reportCard() + look + effort + health + str + cons + wCard + hist + '</div>';
     renderPhotos();
@@ -559,7 +620,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.29</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.30</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -605,6 +666,34 @@
     if (a === 'mclose-bg') { if (ev.target === el) closeModal(); return; }
     switch (a) {
       case 'mclose': closeModal(); break;
+      case 'pkpick': { const n = el.dataset.n;
+        if (pk.mode === 'swap' && d) { const old = d.ex[pk.i], ne = buildEx(n, old.sets.length, d.mode, todayDate()); d.ex[pk.i] = ne; closeModal(); save(); render(); toast('Swapped to ' + n + '.'); break; }
+        const k = pk.sel.indexOf(n); if (k >= 0) pk.sel.splice(k, 1); else pk.sel.push(n);
+        const on = pk.sel.indexOf(n) >= 0; el.classList.toggle('on', on); el.firstChild.textContent = (on ? '✓ ' : '') + n;
+        const dn = $('#pkDone'); if (dn) dn.textContent = 'Add ' + pk.sel.length + ' lift' + (pk.sel.length === 1 ? '' : 's'); break; }
+      case 'pkfilter': pk.filter = el.dataset.f; pickerModal(); break;
+      case 'pkcancel': if (pk.mode === 'custom') builderModal(); else closeModal(); break;
+      case 'pkdone': {
+        if (pk.mode === 'custom') { pk.sel.forEach(n => cb.ex.push({ name: n, sets: SS.EXERCISES[n].kind === 'compound' ? 3 : 3 })); builderModal(); break; }
+        if (pk.mode === 'addon') { S.addons[pk.w] = (S.addons[pk.w] || []).concat(pk.sel.map(n => ({ name: n, sets: 3 }))); syncCustom(); save(); closeModal(); render(); toast(pk.sel.length ? 'Added. It will show up in this workout every time.' : 'Nothing picked.'); break; }
+        if (pk.mode === 'session' && d) { pk.sel.forEach(n => d.ex.push(buildEx(n, 3, d.mode, todayDate()))); save(); closeModal(); render(); toast(pk.sel.length ? 'Added for today.' : 'Nothing picked.'); break; }
+        closeModal(); break; }
+      case 'cbnew': cb = { id: null, name: '', ex: [] }; builderModal(); break;
+      case 'cbedit': { const w = S.custom.filter(x => x.id === el.dataset.w)[0]; if (!w) break; cb = { id: w.id, name: w.name, ex: w.ex.map(x => ({ name: x.name, sets: x.sets })) }; builderModal(); break; }
+      case 'cbdel': { const w = S.custom.filter(x => x.id === el.dataset.w)[0]; if (w && confirm('Delete "' + w.name + '"? Your logged sessions stay.')) { S.custom = S.custom.filter(x => x.id !== w.id); syncCustom(); save(); render(); } break; }
+      case 'cbadd': cbKeepName(); openPicker({ mode: 'custom', title: 'Add lifts', have: cb.ex.map(x => x.name) }); break;
+      case 'cbsets': { cbKeepName(); const e = cb.ex[i]; e.sets = Math.max(1, Math.min(8, e.sets + (+el.dataset.d))); builderModal(); break; }
+      case 'cbmove': { cbKeepName(); const j = i + (+el.dataset.d); if (j >= 0 && j < cb.ex.length) { const t = cb.ex[i]; cb.ex[i] = cb.ex[j]; cb.ex[j] = t; } builderModal(); break; }
+      case 'cbrm': cbKeepName(); cb.ex.splice(i, 1); builderModal(); break;
+      case 'cbsave': {
+        cbKeepName(); const nm = (cb.name || '').trim();
+        if (!nm) { toast('Give the workout a name.'); break; } if (!cb.ex.length) { toast('Add at least one lift.'); break; }
+        if (cb.id) { const w = S.custom.filter(x => x.id === cb.id)[0]; if (w) { w.name = nm; w.ex = cb.ex; } } else S.custom.push({ id: nextCustomId(), name: nm, ex: cb.ex });
+        syncCustom(); save(); closeModal(); cb = null; render(); toast('Workout saved.'); break; }
+      case 'addlift': { const t = SS.TEMPLATES[el.dataset.w]; openPicker({ mode: 'addon', w: el.dataset.w, title: 'Add a lift to ' + (t ? t.label.split(':')[0] : 'workout'), have: (SS.planSession('PUSH', S.sessions, 4, el.dataset.w).exercises || []).map(x => x.name) }); break; }
+      case 'rmaddon': { const a = S.addons[el.dataset.w] || []; a.splice(i, 1); S.addons[el.dataset.w] = a; syncCustom(); save(); render(); break; }
+      case 'sessadd': if (d) openPicker({ mode: 'session', title: 'Add a lift for today', have: d.ex.map(x => x.name) }); break;
+      case 'swap': if (d) openPicker({ mode: 'swap', i, title: 'Swap ' + d.ex[i].name, filter: 'all', have: d.ex.map(x => x.name) }); break;
       case 'ready': {
         const ymd = SS.ymd(todayDate()); S.readiness[ymd] = S.readiness[ymd] || {};
         S.readiness[ymd][el.dataset.f] = +el.dataset.v; editCheckin = false; modeOverride = null; save(); render(); break;
@@ -669,13 +758,15 @@
       case 'theme': S.settings.theme = el.dataset.t; applyTheme(); save(); render(); break;
       case 'meals': mealsModal(); break;
       case 'bike': {
-        const b = SS.bikePlan(ctx().mode, S.bikes, todayDate());
-        modal('<h3>Log bike ride</h3><label class="f" for="bkMin">Minutes</label><input id="bkMin" type="number" inputmode="numeric" value="' + (b ? b.min : 12) + '"><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Cancel</button><button data-act="savebike">Save ride</button></div>');
+        const kd = S.settings.cardio === 'row' ? 'row' : 'bike', b = SS.bikePlan(ctx().mode, S.bikes, todayDate(), kd);
+        modal('<h3>Log ' + (kd === 'row' ? 'rowing' : 'bike ride') + '</h3><label class="f" for="bkMin">Minutes</label><input id="bkMin" type="number" inputmode="numeric" value="' + (b ? b.min : 12) + '"><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Cancel</button><button data-act="savebike">Save ride</button></div>');
         break;
       }
       case 'savebike': {
         const min = parseInt(($('#bkMin') || {}).value, 10); if (!(min > 0 && min < 180)) { toast('Enter the minutes you rode.'); break; }
-        S.bikes.push({ date: SS.ymd(todayDate()), min }); save(); closeModal(); render(); toast('Ride logged.'); break;
+        S.bikes.push({ date: SS.ymd(todayDate()), min, kind: S.settings.cardio === 'row' ? 'row' : 'bike' }); save(); closeModal(); render(); toast('Logged.'); break;
+      }
+      case 'cardiosw': { S.settings.cardio = S.settings.cardio === 'row' ? 'bike' : 'row'; save(); render(); break;
       }
       case 'savemeasure': {
         const m = { date: SS.ymd(todayDate()) }; let any = false;
@@ -702,6 +793,7 @@
   });
   document.addEventListener('input', ev => {
     const t = ev.target, d = S.draft;
+    if (t.id === 'pkQ' && pk) { pk.q = t.value; const l = $('#pkList'); if (l) l.innerHTML = pickerList(); }
     if (t.dataset && t.dataset.in === 'calreps' && d) { d.ex[+t.dataset.i].cal.cur.reps = t.value; save(); }
     if (t.dataset && t.dataset.in === 'reps' && d) { d.ex[+t.dataset.i].sets[+t.dataset.j].reps = t.value; save(); }
   });
@@ -715,7 +807,7 @@
           const o = JSON.parse(rd.result);
           if (!o || !Array.isArray(o.sessions) || !o.settings) throw new Error('bad');
           if (!confirm('Replace everything on this phone with the backup (' + o.sessions.length + ' sessions)?')) return;
-          S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.bikes = S.bikes || []; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); syncPriority(); save(); show('home'); toast('Backup restored.');
+          S = Object.assign(blank(), o); S.measures = S.measures || []; S.excuses = S.excuses || []; S.bikes = S.bikes || []; S.custom = S.custom || []; S.addons = S.addons || {}; S.settings = Object.assign(blank().settings, o.settings); SS.setOverrides(S.overrides); syncPriority(); save(); show('home'); toast('Backup restored.');
         } catch (e) { toast('That file is not a ShiftSwole backup.'); }
       };
       rd.readAsText(f); return;

@@ -258,3 +258,13 @@ body.on-train .screen#train{padding-bottom:28px}
 .nav button[data-nav]{flex:1 1 0}
 
 .amus{font-size:13px;margin:2px 0 4px}.mm.main{color:#ff8a65;font-weight:700}.mm.help{color:#ffc24d}
+/* picker and custom workouts */
+.pklist{max-height:48vh;overflow:auto;margin-top:4px}
+.pkhead{font-weight:800;letter-spacing:.5px;text-transform:uppercase;font-size:12px;color:var(--mute);margin:10px 0 4px}
+.pkitem{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:var(--card2);margin:0 0 6px;min-height:46px}
+.pkitem.on{background:linear-gradient(135deg,var(--accent),var(--accent2));font-weight:700}
+.cbrow{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding:8px 0}
+.cbctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cbsets{min-width:56px;text-align:center;font-weight:700;font-size:14px}
+.cbctl button:disabled{opacity:.35}
+.modal .chips button{padding:8px 4px;font-size:14px;min-width:0}

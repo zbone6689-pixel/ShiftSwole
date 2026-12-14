@@ -95,34 +95,38 @@ window.SS = window.SS || {};
     return out;
   };
 
+  // Which lifts belong to an equipment profile (for the picker).
+  SS.allowedIn = (name, profile) => { const x = SS.EXERCISES[name], k = x.eq || (SS.eq(name).kind); if (profile === 'all') return true; if (x.bodyweight) return true; if (profile === 'xceed') return k === 'rods'; if (profile === 'gym') return k !== 'rods'; if (profile === 'dumbbells') return k === 'db' || k === 'one'; return true; };
   SS.planSession = (mode, sessions, kneeLimit, force) => {
     if (mode === 'REST') return null;
     const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
-    const lastW = sorted.length ? sorted[sorted.length - 1].workout : null;
-    const workout = (force && SS.TEMPLATES[force]) ? force : SS.nextWorkout(lastW), t = SS.TEMPLATES[workout], legDay = workout === 'C';
+    const rot = sorted.filter(x => !/^X/.test(x.workout || ''));
+    const lastW = rot.length ? rot[rot.length - 1].workout : null;
+    const workout = (force && SS.TEMPLATES[force]) ? force : SS.nextWorkout(lastW), t = SS.TEMPLATES[workout], legDay = workout === 'C', custom = !!t.custom;
     const P = SS.priority, D = SS.DEFAULT_PRIORITY, g = n => SS.EXERCISES[n].group;
     const adj = e => { if (legDay || P.length >= 6) return e.sets; const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
-    let base = t.exercises.map(e => ({ name: e.name, sets: SS.scaleSets(adj(e)) }));
-    if (!legDay && P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
+    let base = t.exercises.map(e => ({ name: e.name, sets: custom ? e.sets : SS.scaleSets(adj(e)) }));
+    if (!custom) ((SS.addons || {})[workout] || []).forEach(a => { if (SS.EXERCISES[a.name] && !base.some(b => b.name === a.name)) base.push({ name: a.name, sets: a.sets || 3 }); });
+    if (!legDay && !custom && P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
       let at = -1; base.forEach((e, i) => { if (g(e.name) === 'chest') at = i; }); base.splice(at + 1, 0, { name: 'Chest Fly', sets: 2 });
     }
     const same = P.length === D.length && P.every(x => D.indexOf(x) >= 0);
     // custom goals: lifts in priority groups come first (the default plan keeps its tuned order)
-    if (!same && !legDay) base = base.filter(e => P.indexOf(g(e.name)) >= 0).concat(base.filter(e => P.indexOf(g(e.name)) < 0));
-    const minNames = same || legDay ? t.min : base.filter(e => P.indexOf(g(e.name)) >= 0 && !SS.EXERCISES[e.name].bodyweight).slice(0, 3).map(e => e.name);
+    if (!same && !legDay && !custom) base = base.filter(e => P.indexOf(g(e.name)) >= 0).concat(base.filter(e => P.indexOf(g(e.name)) < 0));
+    const minNames = same || legDay || custom ? t.min : base.filter(e => P.indexOf(g(e.name)) >= 0 && !SS.EXERCISES[e.name].bodyweight).slice(0, 3).map(e => e.name);
     let list = mode === 'MIN' ? minNames.map(name => ({ name, sets: 2 })) : base.map(e => ({ name: e.name, sets: mode === 'PUSH' ? e.sets : Math.min(e.sets, 2) }));
     const seen = {};
-    list = list.map(e => ({ name: SS.mapName(e.name), sets: e.sets })).filter(e => !seen[e.name] && (seen[e.name] = true));
+    list = list.map(e => ({ name: custom ? e.name : SS.mapName(e.name), sets: e.sets })).filter(e => !seen[e.name] && (seen[e.name] = true));
     list = list.filter(e => SS.EXERCISES[e.name].knee < (kneeLimit || 4));
     // Deload: about half the sets. Two sets is the floor per lift, so also drop the least important lifts.
-    if (SS.phase === 'deload' && mode !== 'MIN') {
+    if (SS.phase === 'deload' && mode !== 'MIN' && !custom) {
       const orig = t.exercises.reduce((n, e) => n + adj(e), 0), goal = Math.ceil(orig * 0.5), tot = () => list.reduce((n, e) => n + e.sets, 0), isPri = e => P.indexOf(SS.EXERCISES[e.name].group) >= 0;
       while (tot() > goal && list.length > 4) { let k = -1; for (let i = list.length - 1; i >= 0; i--) if (!isPri(list[i])) { k = i; break; } list.splice(k >= 0 ? k : list.length - 1, 1); }
     }
     // Fit the time you have: trim the least important work first, never the priority lifts before the rest.
     const isP = e => P.indexOf(g2(e.name)) >= 0, g2 = n => SS.EXERCISES[n].group;
     let trimmed = false;
-    while (mode === 'PUSH' && SS.estMinutes(list) > SS.minutes) {
+    while (!custom && mode === 'PUSH' && SS.estMinutes(list) > SS.minutes) {
       let k = -1;
       for (let i = list.length - 1; i >= 0; i--) if (!isP(list[i]) && list[i].sets > 2) { k = i; break; }
       if (k >= 0) { list[k].sets--; trimmed = true; continue; }
@@ -173,7 +177,7 @@ window.SS = window.SS || {};
     const anyBelow = sets.some(s => s.reps < lo);
     const avg = mean(sets.map(s => s.reps));
     const gap = SS.daysBetween(SS.parseYmd(basis.date), today);
-    const EQ = SS.eq(name), max = EQ.max, st = EQ.step, wd = EQ.kind === 'rods' ? ' per side' : ' lb';
+    const EQ = SS.eq(name), max = EQ.max, st = EQ.step, wd = EQ.kind === 'rods' ? ' per side' : EQ.kind === 'plate' ? ' lb per side' : ' lb';
 
     if (gap > 21) { setting = SS.stepSetting(setting, -1, name); note = 'Back after a break. Starting one step lighter.'; }
     else if (allHi) {
@@ -191,7 +195,7 @@ window.SS = window.SS || {};
   // A setting is "right" when reps-to-failure lands 2 above your rep range (that is 8-12 reps with about 2 left).
   SS.startGuess = name => SS.eq(name).start[SS.EXERCISES[name].kind === 'compound' ? 'compound' : 'isolation'];
   SS.calibrate = (name, tries) => {
-    const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1], eq = SS.eq(name), wd = eq.kind === 'rods' ? ' per side' : ' lb';
+    const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1], eq = SS.eq(name), wd = eq.kind === 'rods' ? ' per side' : eq.kind === 'plate' ? ' lb per side' : ' lb';
     const winLo = lo + 2, winHi = hi + 2, target = (lo + hi) / 2 + 2;
     const t = tries[tries.length - 1], F = t.reps + t.rir, w = t.setting;
     const verdict = F > winHi ? 'light' : F < winLo ? 'heavy' : 'right';

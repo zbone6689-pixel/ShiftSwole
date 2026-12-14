@@ -228,4 +228,74 @@ SS.HOWTO = {
     'Dumbbell Split Squat': how('Dumbbells at your sides and a split stance, one foot well in front of the other.', ['Torso upright, front foot flat.', 'Lower straight down until your back knee almost touches the floor.', 'Drive through the front heel to stand. Finish all reps, then switch legs.'], ['Reps count per leg.', 'Keep your front knee over your ankle.']),
     'Glute Bridge': how('Floor or a mat.', ['Lie on your back, knees bent, feet flat.', 'Drive through your heels and lift your hips.', 'Squeeze at the top, then lower slowly.'], ['Do not arch your lower back.'])
   });
+
+  // ---------- Commercial gym: barbell and squat rack, Smith machine, benches, iso-lateral machines, kettlebells, plate-loaded leg press ----------
+  // Barbell lifts (eq 'bar'): total lb on the bar, bar included. Smith lifts (eq 'smith'): lb of plates only. Iso-lateral and plate leg press (eq 'plate'): lb per side.
+  add('Barbell Back Squat', 'legs', 'compound', 'bar', 'Bar on your upper back, chest up, stop before your knees pass 90 degrees, set the safety pins', { knee: 2, start: 65 });
+  add('Barbell Bench Press', 'chest', 'compound', 'bar', 'Shoulder blades pinned, feet planted, bar to the lower chest', { start: 65 });
+  add('Barbell Incline Bench Press', 'chest', 'compound', 'bar', 'Bench at about 30 degrees, bar to the upper chest', { start: 55 });
+  add('Barbell Overhead Press', 'shoulders', 'compound', 'bar', 'Squeeze your glutes and abs, press straight up past your face', { start: 55 });
+  add('Barbell Bent-Over Row', 'back', 'compound', 'bar', 'Hinge at the hips with a flat back, pull to the lower ribs', { start: 65 });
+  add('Barbell Romanian Deadlift', 'legs', 'compound', 'bar', 'Flat back, push the hips back, bar stays close to your legs', { knee: 1, start: 75 });
+  add('Barbell Curl', 'arms', 'isolation', 'bar', 'Elbows at your sides, no swinging', { start: 45 });
+  add('Smith Machine Squat', 'legs', 'compound', 'smith', 'Feet slightly forward of the bar, stop before your knees pass 90 degrees', { knee: 2, start: 45 });
+  add('Smith Machine Bench Press', 'chest', 'compound', 'smith', 'Shoulder blades pinned, lower to the chest, rotate the bar to rack it', { start: 45 });
+  add('Smith Machine Incline Press', 'chest', 'compound', 'smith', 'Bench at about 30 degrees, lower to the upper chest', { start: 35 });
+  add('Smith Machine Shoulder Press', 'shoulders', 'compound', 'smith', 'Seated with back support, press straight up', { start: 35 });
+  add('Smith Machine Row', 'back', 'compound', 'smith', 'Hinge at the hips with a flat back, pull to the lower ribs', { start: 45 });
+  add('Smith Machine Romanian Deadlift', 'legs', 'compound', 'smith', 'Flat back, push the hips back, keep the bar close', { knee: 1, start: 45 });
+  add('Smith Machine Calf Raise', 'legs', 'isolation', 'smith', 'Full stretch at the bottom, pause at the top', { range: [15, 20], start: 60 });
+  add('Iso-Lateral Row', 'back', 'compound', 'plate', 'Chest on the pad, pull the elbows back, squeeze, one arm can lead at a time', { start: 25 });
+  add('Iso-Lateral Chest Press', 'chest', 'compound', 'plate', 'Seat so the handles line up with your mid chest, press out, control the return', { start: 25 });
+  add('Iso-Lateral Incline Press', 'chest', 'compound', 'plate', 'Handles at upper chest height, press up and forward', { start: 25 });
+  add('Iso-Lateral Shoulder Press', 'shoulders', 'compound', 'plate', 'Seat so the handles start at shoulder height, press straight up', { start: 20 });
+  add('Leg Press (Plate-Loaded)', 'legs', 'compound', 'plate', 'Feet shoulder width, stop before your knees pass 90 degrees, do not lock out', { knee: 2, start: 90 });
+  add('Incline Dumbbell Curl', 'arms', 'isolation', 'db', 'Bench at about 60 degrees, let the arms hang back, no swinging', { start: 10 });
+  add('Chest-Supported Dumbbell Row', 'back', 'compound', 'db', 'Chest on an incline bench, pull the elbows to your hips', { start: 20 });
+  add('Dumbbell Skullcrusher', 'arms', 'isolation', 'db', 'Lying on a bench, elbows point up, lower to the sides of your head', { start: 10 });
+  add('Dumbbell Pullover', 'back', 'isolation', 'one', 'Soft elbows, stretch back over the head, pull over your chest', { start: 25 });
+  add('Kettlebell Swing', 'legs', 'compound', 'kb', 'Hips drive it up, not the arms, flat back, snap the hips', { knee: 1, range: [12, 20], start: 27 });
+  add('Kettlebell Goblet Squat', 'legs', 'compound', 'kb', 'Hold the bell at your chest, chest up, stop before your knees pass 90 degrees', { knee: 2, start: 27 });
+  add('Kettlebell One-Arm Row', 'back', 'compound', 'kb', 'Flat back, pull the elbow to your hip, reps count per arm', { start: 27 });
+  add('Kettlebell Overhead Press', 'shoulders', 'compound', 'kb', 'Tight core, press straight up, reps count per arm', { start: 18 });
+  add('Kettlebell Romanian Deadlift', 'legs', 'compound', 'kb', 'Flat back, push the hips back, the bell stays close to your legs', { knee: 1, start: 27 });
+  Object.assign(SS.ANIM_ALIAS, {
+    'Barbell Back Squat': 'Squat', 'Smith Machine Squat': 'Squat', 'Kettlebell Goblet Squat': 'Squat',
+    'Barbell Bench Press': 'Bench Press', 'Smith Machine Bench Press': 'Bench Press', 'Iso-Lateral Chest Press': 'Bench Press',
+    'Barbell Incline Bench Press': 'Incline Bench Press', 'Smith Machine Incline Press': 'Incline Bench Press', 'Iso-Lateral Incline Press': 'Incline Bench Press',
+    'Barbell Overhead Press': 'Seated Shoulder Press', 'Smith Machine Shoulder Press': 'Seated Shoulder Press', 'Iso-Lateral Shoulder Press': 'Seated Shoulder Press', 'Kettlebell Overhead Press': 'Seated Shoulder Press',
+    'Barbell Bent-Over Row': 'Seated Row', 'Smith Machine Row': 'Seated Row', 'Iso-Lateral Row': 'Seated Row', 'Chest-Supported Dumbbell Row': 'Seated Row', 'Kettlebell One-Arm Row': 'Seated Row',
+    'Barbell Romanian Deadlift': 'Stiff Leg Dead Lift', 'Smith Machine Romanian Deadlift': 'Stiff Leg Dead Lift', 'Kettlebell Romanian Deadlift': 'Stiff Leg Dead Lift',
+    'Smith Machine Calf Raise': 'Calf Raise', 'Barbell Curl': 'Bicep Curl', 'Incline Dumbbell Curl': 'Bicep Curl'
+  });
+  Object.assign(SS.HOWTO, {
+    'Barbell Back Squat': how('Squat rack with a barbell. Set the bar at upper chest height and the safety pins just below your bottom position.', ['Step under the bar, bar across your upper back, hands just outside your shoulders.', 'Unrack, step back, feet a little wider than your shoulders.', 'Sit down and back until your thighs are about parallel, no deeper than 90 degrees at the knee.', 'Drive through your whole foot to stand, then rack the bar when done.'], ['Always set the safety pins. Keep your chest up and knees tracking over your toes.']),
+    'Barbell Bench Press': how('Flat bench in a rack with a barbell and safety stops. Use a spotter for heavy sets.', ['Lie back, eyes under the bar, feet planted, shoulder blades pinned together.', 'Unrack and lower the bar to your lower chest.', 'Press up and slightly back until your arms are straight.'], ['Never put the collars on without a spotter or safeties. Keep your butt on the bench.']),
+    'Barbell Incline Bench Press': how('Incline bench at about 30 degrees with a barbell.', ['Lie back, shoulder blades pinned.', 'Lower the bar to your upper chest.', 'Press up until your arms are straight.'], ['Do not flare your elbows out wide.']),
+    'Barbell Overhead Press': how('Barbell in a rack at shoulder height, standing.', ['Bar rests on your front shoulders, grip just outside them.', 'Squeeze your glutes and abs.', 'Press straight up, moving your head through at the top.', 'Lower to your shoulders under control.'], ['Do not lean back to push the weight up.']),
+    'Barbell Bent-Over Row': how('Barbell on the floor or in a rack.', ['Hinge at the hips with a flat back, knees soft.', 'Pull the bar to your lower ribs.', 'Lower to full arm length without rounding.'], ['Keep the torso steady. No heaving.']),
+    'Barbell Romanian Deadlift': how('Barbell at hip height in a rack or lifted from the floor.', ['Soft knees, flat back, bar in front of your thighs.', 'Push your hips back and slide the bar down your legs.', 'Stop at a hamstring stretch, then drive your hips forward.'], ['Do not round your back.']),
+    'Barbell Curl': how('Straight bar or EZ bar.', ['Hold the bar at arm length, palms forward.', 'Curl up to your shoulders.', 'Lower slowly.'], ['Elbows stay at your sides.']),
+    'Smith Machine Squat': how('Smith machine. Set the bar at upper chest height.', ['Bar across your upper back, feet slightly in front of the bar.', 'Twist to unrack.', 'Sit down and back until your thighs are about parallel.', 'Stand up and rotate the bar to rack it.'], ['Know where the safety stops are. Do not let your knees pass about 90 degrees.']),
+    'Smith Machine Bench Press': how('Flat bench centered under the Smith bar.', ['Lie with the bar over your chest, shoulder blades pinned.', 'Twist to unrack and lower to your chest.', 'Press up, then rotate the bar to rack it.'], ['Set the stops so you can always rack it.']),
+    'Smith Machine Incline Press': how('Incline bench at about 30 degrees under the Smith bar.', ['Lie back, bar over your upper chest.', 'Unrack and lower to your upper chest.', 'Press up and rack.'], ['Set the stops.']),
+    'Smith Machine Shoulder Press': how('Upright bench with back support under the Smith bar.', ['Sit with the bar at chin height.', 'Press straight up.', 'Lower under control and rack when done.'], ['Keep your back on the pad.']),
+    'Smith Machine Row': how('Smith machine with the bar at about knee height.', ['Hinge at the hips with a flat back, grip the bar.', 'Pull to your lower ribs.', 'Lower slowly.'], ['Do not round your back.']),
+    'Smith Machine Romanian Deadlift': how('Smith machine with the bar at hip height.', ['Flat back, soft knees, bar over your thighs.', 'Push your hips back and let the bar slide down your legs.', 'Return to standing.'], ['Keep the bar close.']),
+    'Smith Machine Calf Raise': how('Smith machine with a step or plate under the balls of your feet.', ['Bar across your shoulders, heels hanging off.', 'Rise onto your toes.', 'Pause, then lower for a full stretch.'], ['Slow and controlled.']),
+    'Iso-Lateral Row': how('Plate-loaded iso-lateral row machine. Each arm works on its own arm.', ['Set the chest pad so you can reach the handles.', 'Pull both handles back, elbows close to your sides.', 'Squeeze, then return slowly.'], ['Do not rock your torso.']),
+    'Iso-Lateral Chest Press': how('Plate-loaded iso-lateral chest press. Each arm presses on its own.', ['Set the seat so the handles line up with your mid chest.', 'Press both handles out.', 'Return slowly to a comfortable stretch.'], ['Keep your back on the pad.']),
+    'Iso-Lateral Incline Press': how('Plate-loaded iso-lateral incline press.', ['Set the seat so the handles start at your upper chest.', 'Press up and forward.', 'Return slowly.'], ['Do not shrug.']),
+    'Iso-Lateral Shoulder Press': how('Plate-loaded iso-lateral shoulder press.', ['Set the seat so the handles start at shoulder height.', 'Press up.', 'Return slowly.'], ['Do not arch your back.']),
+    'Leg Press (Plate-Loaded)': how('Plate-loaded leg press. Load each side evenly.', ['Feet shoulder width on the platform.', 'Lower until your knees are about 90 degrees, no deeper.', 'Press up without locking your knees.'], ['Keep your hips and lower back on the pad.']),
+    'Incline Dumbbell Curl': how('Incline bench at about 60 degrees and dumbbells.', ['Sit back with your arms hanging.', 'Curl up without swinging.', 'Lower to a full stretch.'], ['Slow and controlled.']),
+    'Chest-Supported Dumbbell Row': how('Incline bench and dumbbells.', ['Lie chest-down on the bench.', 'Pull both dumbbells to your hips.', 'Lower slowly.'], ['No shrugging.']),
+    'Dumbbell Skullcrusher': how('Flat bench and dumbbells.', ['Lie back, dumbbells over your chest with your elbows pointing up.', 'Bend your elbows to lower toward the sides of your head.', 'Straighten your arms.'], ['Keep your upper arms still.']),
+    'Dumbbell Pullover': how('Flat bench and one dumbbell held in both hands.', ['Lie across or along the bench, dumbbell over your chest.', 'Lower it back over your head with soft elbows.', 'Pull it back over your chest.'], ['Stop at a comfortable stretch.']),
+    'Kettlebell Swing': how('One kettlebell on the floor in front of you.', ['Feet shoulder width, hinge and grab the bell with both hands.', 'Hike it back, then drive your hips forward to swing it to chest height.', 'Let it fall back and hinge again.'], ['The hips drive it, not the arms. Flat back.']),
+    'Kettlebell Goblet Squat': how('One kettlebell held at your chest.', ['Feet a little wider than shoulders.', 'Squat down between your knees until your thighs are about parallel.', 'Stand up.'], ['Chest up.']),
+    'Kettlebell One-Arm Row': how('One kettlebell and a bench or a flat-back hinge.', ['Support yourself with one hand and hinge.', 'Pull the bell to your hip.', 'Lower slowly. Do the same reps each side.'], ['Do not twist.']),
+    'Kettlebell Overhead Press': how('One kettlebell held at your shoulder.', ['Rack the bell at your shoulder, forearm vertical.', 'Press straight up.', 'Lower under control. Do the same reps each side.'], ['Tight core.']),
+    'Kettlebell Romanian Deadlift': how('One kettlebell held in front of your thighs.', ['Soft knees, flat back.', 'Hinge at the hips and slide the bell down your legs.', 'Stand tall.'], ['Keep the bell close.'])
+  });
 })();
