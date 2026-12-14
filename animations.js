@@ -8,7 +8,7 @@ window.SS = window.SS || {};
   const SEAT = { sh: [76, 58], hip: [76, 100], knee: [110, 100], foot: [110, 148], seat: true };
   const FLOOR = { sh: [58, 94], hip: [58, 138], knee: [92, 122], foot: [112, 146] };
   SS.ANIM = {
-    'Reverse Fly':  { body: HINGE, P: [185, 60], A: { arms: [[[124, 60], [140, 74]]] }, B: { arms: [[[100, 58], [86, 74]]] }, cue: ['Arms out front', 'Elbows back, squeeze'] },
+    'Reverse Fly':  { front: true, P: null, A: { arms: [[[90, 58], [97, 66]], [[110, 58], [103, 66]]] }, B: { arms: [[[64, 48], [42, 58]], [[136, 48], [158, 58]]] }, cue: ['Arms in front, slight bend', 'Open out wide, squeeze'] },
     'Lat Pulldown': { body: SEAT, P: [92, 4], A: { arms: [[[88, 34], [96, 8]]] }, B: { arms: [[[78, 86], [98, 62]]] }, cue: ['Arms up', 'Elbows to sides'] },
     'Seated Row':   { body: FLOOR, P: [188, 112], A: { arms: [[[90, 108], [116, 110]]] }, B: { arms: [[[46, 112], [84, 106]]] }, cue: ['Arms forward', 'Elbows back'] },
     'Bench Press':  { body: SEAT, P: [2, 62], A: { arms: [[[66, 74], [92, 62]]] }, B: { arms: [[[110, 64], [136, 62]]] }, cue: ['Hands at chest', 'Press forward'] },
@@ -35,11 +35,11 @@ window.SS = window.SS || {};
     if (s.front) {
       const sh = [100, 46], hip = [100, 90], k1 = [88, 120], f1 = [86, 148], k2 = [112, 120], f2 = [114, 148];
       out += ln([20, 150], [180, 150], 'aground');
-      s.P.forEach(p => { out += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" class="apulley"/>'; });
+      (s.P || []).forEach(p => { out += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" class="apulley"/>'; });
       out += ln(sh, hip, 'abody') + ln(hip, k1, 'abody') + ln(k1, f1, 'abody') + ln(hip, k2, 'abody') + ln(k2, f2, 'abody') + '<circle cx="100" cy="30" r="10" class="ahead"/>' + ln([86, 46], [114, 46], 'abody');
       s.A.arms.forEach((a, i) => {
         const e = LP(a[0], s.B.arms[i][0], t), h = LP(a[1], s.B.arms[i][1], t), root = i ? [114, 46] : [86, 46];
-        out += ln(root, e, 'aarm') + ln(e, h, 'aarm') + ln(h, s.P[i], 'acable');
+        out += ln(root, e, 'aarm') + ln(e, h, 'aarm') + (s.P ? ln(h, s.P[i], 'acable') : '');
       });
       return out;
     }

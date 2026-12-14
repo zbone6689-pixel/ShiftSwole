@@ -12,7 +12,7 @@ SS.EXERCISES = {
   'Chest Fly':              { group: 'chest',     kind: 'isolation', range: [12, 15], knee: 0, setup: { seat: '1', pulley: 'Fly Setup' }, tips: 'Slow stretch, soft elbows' },
   'Seated Shoulder Press':  { group: 'shoulders', kind: 'compound',  range: [8, 12],  knee: 0, focus: true, setup: { seat: '2', pulley: 'Shoulder Setup' }, tips: 'Core tight, do not flare the ribs' },
   'Lateral Raise':          { group: 'shoulders', kind: 'isolation', range: [12, 15], knee: 0, focus: true, setup: { seat: '', pulley: '' }, tips: 'Lead with the elbows, stop at shoulder height, no shrugging' },
-  'Reverse Fly':            { group: 'back',      kind: 'isolation', range: [12, 15], knee: 0, focus: true, setup: { seat: '2', pulley: 'Rear Delt' }, tips: 'Squeeze the shoulder blades, keep the neck relaxed' },
+  'Reverse Fly':            { group: 'back',      kind: 'isolation', range: [12, 15], knee: 0, focus: true, setup: { seat: '2', pulley: 'Rear Delt' }, tips: 'Open your arms out to the sides like wings. Do not row them back. Squeeze the shoulder blades, keep the neck relaxed' },
   'Lat Pulldown':           { group: 'back',      kind: 'compound',  range: [8, 12],  knee: 0, focus: true, setup: { seat: '1', pulley: 'Upper' }, tips: 'Pull elbows down' },
   'Seated Row':             { group: 'back',      kind: 'compound',  range: [8, 12],  knee: 0, focus: true, setup: { seat: '3', pulley: 'Lower' }, tips: 'Lead with elbows, pause when the shoulder blades meet' },
   'Bicep Curl':             { group: 'arms',      kind: 'isolation', range: [12, 15], knee: 0, focus: true, setup: { seat: 'Standing', pulley: 'Low' }, tips: 'No swinging' },
