@@ -236,3 +236,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent)}
   .home-wrap>.c-mission .mhead{order:-2}
   .home-wrap>.c-mission .mfoot{order:-1;margin:6px 0 8px}
 }
+
+/* Rest button: round, center of the tab bar, Train screen only */
+.nav button.restbtn{display:none;flex:0 0 76px;position:relative;min-height:0;height:56px;padding:0;background:none;box-shadow:none;color:#fff;font-weight:800;font-size:14px;overflow:visible;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+body.on-train .nav button.restbtn{display:block}
+.nav button.restbtn span{position:absolute;left:50%;top:-16px;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:1;
+  background:conic-gradient(var(--accent,var(--blue)) calc(var(--p,0)*1%),#2c313c 0);border:3px solid #16191f;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+.nav button.restbtn span::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#1b1f27;z-index:0}
+.nav button.restbtn span{z-index:1}
+.nav button.restbtn.idle span{background:var(--accent,var(--blue))}
+.nav button.restbtn.idle span::after{background:var(--accent,var(--blue))}
+.nav button.restbtn.idle span{color:#fff}
+.nav button.restbtn .rt{position:relative;z-index:2}
+.nav button.restbtn.go span{background:#2e7d32;animation:restpulse .6s ease-in-out 4}
+.nav button.restbtn.go span::after{background:#2e7d32}
+@keyframes restpulse{50%{transform:translateX(-50%) scale(1.12)}}
+[data-bg=black] .nav button.restbtn span{border-color:#07080a}
+[data-bg=black] .nav button.restbtn:not(.idle):not(.go) span::after{background:#101216}
+body.on-train .screen#train{padding-bottom:28px}
+.nav button{min-width:0;padding-left:2px;padding-right:2px;font-size:14px}
+.nav button[data-nav]{flex:1 1 0}

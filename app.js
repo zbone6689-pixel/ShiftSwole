@@ -260,8 +260,7 @@
   function renderTrain() {
     const el = $('#train'), d = S.draft;
     if (!d) { el.innerHTML = workoutList(); return; }
-    const head = '<div class="pill"><button class="ghost" data-act="rest">Rest timer 75s</button><span id="restLbl" class="small" style="align-self:center;flex:0 0 70px"></span></div>' +
-      '<div style="padding:4px 14px"><span class="badge m-' + d.mode + '">' + SS.modeName(d.mode) + '</span> <b>' + esc(d.label) + '</b> <span class="small">★ = focus</span></div>';
+    const head = '<div style="padding:4px 14px"><span class="badge m-' + d.mode + '">' + SS.modeName(d.mode) + '</span> <b>' + esc(d.label) + '</b> <span class="small">★ = focus</span><div class="small" style="margin-top:2px">Round button below: tap to rest, hold to stop.</div></div>';
     let prevRig = null;
     const cards = d.ex.map((e, i) => {
       const ex = SS.EXERCISES[e.name], su = getSetup(e.name), open = i === openEx;
@@ -290,15 +289,40 @@
     if (scrollEx) { scrollEx = false; const cards = el.querySelectorAll('.ex-card'), c = cards[openEx]; if (c) window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 60)); }
   }
   let scrollEx = false;
-  let restEnd = 0, restTimer;
-  function startRest(sec) {
-    restEnd = Date.now() + sec * 1000; clearInterval(restTimer);
-    restTimer = setInterval(() => {
-      const left = Math.round((restEnd - Date.now()) / 1000), l = $('#restLbl');
-      if (left <= 0) { clearInterval(restTimer); if (l) l.textContent = 'Go!'; try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } return; }
-      if (l) l.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-    }, 250);
+  let restEnd = 0, restTotal = 0, restTimer, restDone;
+  // Rest lengths: heavy compounds get longer than isolation work.
+  SS.restSecs = function (name) { const x = SS.EXERCISES[name]; return x && x.kind === 'compound' ? 120 : 75; };
+  function restBtnSet(cls, txt, pct) {
+    const b = $('#restBtn'), t = $('#restTxt'); if (!b) return;
+    b.classList.toggle('idle', cls === 'idle'); b.classList.toggle('go', cls === 'go');
+    if (t) t.textContent = txt; b.style.setProperty('--p', pct == null ? 0 : pct);
   }
+  function stopRest() { clearInterval(restTimer); clearTimeout(restDone); restEnd = 0; restBtnSet('idle', 'Rest'); }
+  function startRest(sec) {
+    clearInterval(restTimer); clearTimeout(restDone);
+    restTotal = sec; restEnd = Date.now() + sec * 1000;
+    const tick = () => {
+      const msLeft = restEnd - Date.now(), left = Math.ceil(msLeft / 1000);
+      if (msLeft <= 0) {
+        clearInterval(restTimer); restEnd = 0; restBtnSet('go', 'GO');
+        try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { }
+        restDone = setTimeout(() => restBtnSet('idle', 'Rest'), 4000); return;
+      }
+      restBtnSet('run', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), Math.round((1 - msLeft / (restTotal * 1000)) * 100));
+    };
+    tick(); restTimer = setInterval(tick, 250);
+  }
+  function restTap() {
+    const d = S.draft, e = d && d.ex[openEx >= 0 ? openEx : 0];
+    startRest(e ? SS.restSecs(e.name) : 90);
+  }
+  (function () {
+    const b = $('#restBtn'); if (!b) return; let hold = null, long = false;
+    b.addEventListener('pointerdown', () => { long = false; clearTimeout(hold); hold = setTimeout(() => { long = true; stopRest(); try { navigator.vibrate && navigator.vibrate(40); } catch (e) { } }, 600); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => clearTimeout(hold)));
+    b.addEventListener('click', ev => { ev.preventDefault(); if (long) { long = false; return; } restTap(); });
+    b.addEventListener('contextmenu', ev => ev.preventDefault());
+  })();
   function finishModal() {
     modal('<h3>Finish session</h3><label class="f">Notes (optional)</label><textarea id="sessNote" rows="2"></textarea><div class="row" style="margin-top:12px"><button class="ghost" data-act="mclose">Back</button><button data-act="savesession">Save session</button></div>');
   }
@@ -509,13 +533,13 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.23</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.24</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
   function show(id) {
     screen = id;
-    document.body.classList.toggle('home-mode', id === 'home');
+    document.body.classList.toggle('home-mode', id === 'home'); document.body.classList.toggle('on-train', id === 'train');
     document.querySelectorAll('.screen').forEach(x => x.classList.toggle('active', x.id === id));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
     render(); window.scrollTo(0, 0);
@@ -579,7 +603,7 @@
       }
       case 'clearov': if (confirm('Clear every manual schedule change?')) { S.overrides = {}; SS.setOverrides({}); save(); render(); } break;
       case 'exopen': openEx = (openEx === i ? -1 : i); scrollEx = openEx >= 0; render(); break;
-      case 'exdone': { const e = d.ex[i]; e.verdict = SS.verdict(e.name, { sets: e.sets.filter(x => +x.reps > 0).map(x => ({ reps: +x.reps, rir: x.rir === '' ? null : +x.rir })) }, d.mode); } d.ex[i].done = true; openEx = d.ex.findIndex(e => !e.done); save(); startRest(75); scrollEx = openEx >= 0; render(); break;
+      case 'exdone': { const e = d.ex[i]; e.verdict = SS.verdict(e.name, { sets: e.sets.filter(x => +x.reps > 0).map(x => ({ reps: +x.reps, rir: x.rir === '' ? null : +x.rir })) }, d.mode); } d.ex[i].done = true; openEx = d.ex.findIndex(e => !e.done); save(); startRest(SS.restSecs(d.ex[i].name)); scrollEx = openEx >= 0; render(); break;
       case 'step': { const e = d.ex[i]; e.setting = SS.stepSetting(e.setting, +el.dataset.d, e.name); save(); render(); break; }
       case 'setup': {
         const name = d.ex[i].name, cur = getSetup(name);
@@ -634,7 +658,6 @@
         S.measures = S.measures.filter(x => x.date !== m.date); S.measures.push(m); save(); render(); toast('Measurements saved.'); break;
       }
       case 'anim': animOn[el.dataset.n] = !animOn[el.dataset.n]; render(); break;
-      case 'rest': startRest(75); break;
       case 'discard': if (confirm('Discard this session and everything you logged in it?')) { S.draft = null; save(); show('home'); } break;
       case 'finish': finishModal(); break;
       case 'savesession': saveSession(); break;

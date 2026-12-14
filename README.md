@@ -58,3 +58,6 @@ On the Xceed, lifts that use the same setup are grouped in the plan (lat tower, 
 
 ## Short screens and foldables
 On short screens (under 600 px tall, such as a folded Galaxy Fold cover screen or an unfolded one with the browser bars showing), Home becomes one scrolling page instead of small scroll boxes. The Start button moves up under the workout title.
+
+## Rest button (V8.24)
+A round button sits in the center of the bottom tab bar on the Train screen, so it never scrolls away. Tap it to start a rest timer (120 s after compound lifts, 75 s after isolation work, based on the lift you have open). A ring fills while it counts down, it shows GO with a buzz when time is up, and holding it for about half a second stops it. Finishing a lift starts it automatically. The timer keeps running if you look at another tab.
