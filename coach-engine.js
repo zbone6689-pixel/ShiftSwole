@@ -24,10 +24,10 @@ window.SS = window.SS || {};
     if (t === 'U') return { mode: 'HOLD', why: 'No schedule is loaded for this date, so I am keeping it moderate.' };
     if (t === 'E') return { mode: 'PUSH', why: 'Eves leave your whole morning free. This is your best training window.' };
     if (t === 'M') return we
-      ? { mode: 'MIN', why: 'Weekend night shift starts at 6:30 PM. Keep it short.' }
+      ? { mode: 'REST', why: 'Weekend night shift, twelve hours. Rest, eat and sleep well.' }
       : { mode: 'HOLD', why: 'Mids week: keep your settings and protect your sleep.' };
     if (t === 'D') return we
-      ? { mode: 'REST', why: 'Twelve-hour day shift. Rest or take a walk.' }
+      ? { mode: 'REST', why: 'Weekend day shift, twelve hours. Rest or take a walk.' }
       : { mode: 'HOLD', why: 'Days week: a short session after work at your current settings.' };
     // Off day
     if (run.prevType === 'M' && run.idx === 0)
