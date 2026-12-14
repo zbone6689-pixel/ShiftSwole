@@ -149,7 +149,7 @@ window.SS = window.SS || {};
     sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0))).forEach(s =>
       (s.exercises || []).forEach(e => {
         const sets = (e.sets || []).filter(x => x && x.reps > 0);
-        if (e.name === name && sets.length && (e.setting || (SS.EXERCISES[name] && SS.EXERCISES[name].bodyweight))) out.push({ date: s.date, mode: s.mode, setting: e.setting, sets });
+        if (e.name === name && sets.length && (e.setting || (SS.EXERCISES[name] && SS.EXERCISES[name].bodyweight))) out.push({ date: s.date, mode: s.mode, setting: e.setting, sets, feel: e.feel });
       }));
     return out;
   };
@@ -165,6 +165,11 @@ window.SS = window.SS || {};
     }
     if (!h.length) return { setting: null, calibrate: true, reps: lo + '-' + hi, note: 'First time: a quick calibration finds your setting.' };
     const lastAny = h[h.length - 1];
+    // Isolation lifts move in bigger jumps (two steps), compounds in one.
+    const isoM = ex.kind === 'isolation' ? 2 : 1, EQ0 = SS.eq(name), wd0 = EQ0.kind === 'rods' ? ' per side' : EQ0.kind === 'plate' ? ' lb per side' : ' lb';
+    // Your own call on the last session wins, in any mode: "felt too easy" goes up, "too hard" goes down.
+    if (lastAny.feel === 'easy' && lastAny.setting < EQ0.max) { const ns = SS.stepSetting(lastAny.setting, isoM, name); return { setting: ns, reps: lo + '-' + hi, note: 'You said last time felt too easy. Up ' + (isoM > 1 ? 'two steps' : 'a step') + ' (+' + ((ns - lastAny.setting)) + wd0 + '). Make it burn.' }; }
+    if (lastAny.feel === 'hard') { const ns = SS.stepSetting(lastAny.setting, -1, name); return { setting: ns, reps: lo + '-' + hi, note: 'You said last time was too hard. Down one step.' }; }
     if (mode !== 'PUSH') return { setting: lastAny.setting, reps: lo + '-' + Math.round((lo + hi) / 2), note: 'Same setting as last time. Stop 2-3 reps short of failure.' };
 
     const pushes = h.filter(x => x.mode === 'PUSH');
@@ -182,10 +187,10 @@ window.SS = window.SS || {};
     if (gap > 21) { setting = SS.stepSetting(setting, -1, name); note = 'Back after a break. Starting one step lighter.'; }
     else if (allHi) {
       if (setting >= max) note = 'Maxed out on the weight. Slow the tempo (3 seconds down) and chase more reps.';
-      else if (minR != null && minR >= 3) { setting = SS.stepSetting(setting, +2, name); note = 'Far too easy: every set hit ' + hi + ' with 3+ left. Up two steps (+' + (2 * st) + wd + ').'; }
-      else { setting = SS.stepSetting(setting, +1, name); note = 'Earned it: every set hit ' + hi + '. Up one step (+' + st + wd + '), aim for ' + lo + '+ reps.'; }
+      else if (minR != null && minR >= 3) { const n = 2 * isoM; setting = SS.stepSetting(setting, +n, name); note = 'Far too easy: every set hit ' + hi + ' with 3+ left. Up ' + n + ' steps (+' + (n * st) + wd + ').'; }
+      else { const n = isoM; setting = SS.stepSetting(setting, +n, name); note = 'Earned it: every set hit ' + hi + '. Up ' + (n > 1 ? 'two steps' : 'one step') + ' (+' + (n * st) + wd + '), aim for ' + lo + '+ reps.'; }
     } else if (anyBelow && avg < lo - 2) { setting = SS.stepSetting(setting, -1, name); note = 'Last time was too heavy. Dropping one step.'; }
-    else if (!anyBelow && avgR != null && avgR >= 3 && setting < max) { setting = SS.stepSetting(setting, +1, name); note = 'Too light: you had about ' + Math.round(avgR) + ' reps left. Up one step.'; }
+    else if (!anyBelow && avgR != null && avgR >= 3 && setting < max) { setting = SS.stepSetting(setting, +isoM, name); note = 'Too light: you had about ' + Math.round(avgR) + ' reps left. Up ' + (isoM > 1 ? 'two steps' : 'one step') + '.'; }
     else { note = 'Same setting. Beat last time: ' + sets.map(s => Math.min(hi, s.reps + 1)).join(' / ') + ' reps.'; }
     return { setting, reps, note };
   };
@@ -193,11 +198,25 @@ window.SS = window.SS || {};
   // Calibration: you try a setting, say how many reps you got and how many were left.
   // reps + reps-left estimates your reps-to-failure, which sets the next guess.
   // A setting is "right" when reps-to-failure lands 2 above your rep range (that is 8-12 reps with about 2 left).
+  // First try for a Heavy 5: a bit above the usual start, or about 20% over your current working weight.
+  SS.heavyStart = (name, cur) => { const eq = SS.eq(name), base = cur || SS.startGuess(name) * 1.4; return Math.max(eq.min, Math.min(eq.max, Math.round(base * (cur ? 1.2 : 1) / eq.step) * eq.step)); };
+  SS.heavyOk = (name, mode) => SS.heavy5 !== false && !!SS.EXERCISES[name] && SS.EXERCISES[name].kind === 'compound' && !SS.EXERCISES[name].bodyweight && mode === 'PUSH';
   SS.startGuess = name => SS.eq(name).start[SS.EXERCISES[name].kind === 'compound' ? 'compound' : 'isolation'];
-  SS.calibrate = (name, tries) => {
+  SS.calibrate = (name, tries, heavy) => {
     const ex = SS.EXERCISES[name], lo = ex.range[0], hi = ex.range[1], eq = SS.eq(name), wd = eq.kind === 'rods' ? ' per side' : eq.kind === 'plate' ? ' lb per side' : ' lb';
     const winLo = lo + 2, winHi = hi + 2, target = (lo + hi) / 2 + 2;
     const t = tries[tries.length - 1], F = t.reps + t.rir, w = t.setting;
+    if (heavy) {
+      // Heavy 5: as many clean reps as you can. Reps in you (reps + reps left) of 4 to 7 is on target.
+      const conv = x => Math.max(eq.min, Math.min(eq.max, Math.round((x.setting * (1 + (x.reps + x.rir) / 30) / (1 + target / 30)) / eq.step) * eq.step));
+      if (F >= 4 && F <= 7) { const work = conv(t); return { status: 'locked', setting: work, F, verdict: 'right', short: 'right on', heavy: true, message: 'Heavy 5 done (about ' + F + ' reps in you at ' + w + wd + '). Your working weight is ' + work + wd + ' for ' + lo + '-' + hi + ' reps.' }; }
+      const hv = F > 7 ? 'light' : 'heavy', hs = hv === 'light' ? 'too light for a heavy 5' : 'too heavy for a heavy 5';
+      let nx = Math.round((w * (1 + F / 30) / (1 + 5.5 / 30)) / eq.step) * eq.step; nx = Math.max(eq.min, Math.min(eq.max, nx));
+      if (nx === w) nx = SS.stepSetting(w, hv === 'light' ? 1 : -1, name);
+      const sn = tries.some(x => x.setting === nx), lim = (nx === w) || (w >= eq.max && hv === 'light') || (w <= eq.min && hv === 'heavy');
+      if (tries.length >= 4 || sn || lim) { const bt = tries.slice().sort((a, b) => Math.abs(a.reps + a.rir - 5.5) - Math.abs(b.reps + b.rir - 5.5))[0], work = conv(bt); return { status: 'locked', setting: work, F, verdict: hv, short: hs, heavy: true, message: 'Close enough. Starting at ' + work + wd + '. The next sessions will fine-tune it.' }; }
+      return { status: 'next', setting: nx, F, verdict: hv, short: hs, message: 'That was ' + hs + ' (about ' + F + ' reps in you). Next try: ' + nx + wd + '.' };
+    }
     const verdict = F > winHi ? 'light' : F < winLo ? 'heavy' : 'right';
     const short = verdict === 'light' ? 'too light' : verdict === 'heavy' ? 'too heavy' : 'right on';
     if (verdict === 'right') return { status: 'locked', setting: w, F, verdict, short, message: 'Right on. Your working sets start at ' + w + wd + ', and this try counts as set 1.' };

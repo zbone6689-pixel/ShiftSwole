@@ -81,7 +81,7 @@
     root.dataset.theme = t[0]; root.dataset.bg = S.settings.bg === 'black' ? 'black' : 'charcoal';
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', S.settings.bg === 'black' ? '#000000' : '#0f1115');
   };
-  const syncPriority = () => { applyTheme(); SS.rigOrder = S.settings.rigOrder !== 'off'; SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
+  const syncPriority = () => { applyTheme(); SS.rigOrder = S.settings.rigOrder !== 'off'; SS.heavy5 = S.settings.heavy5 !== 'off'; SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
   const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
   const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
   // Sessions in the 7-day block k weeks back (k = 0 is the last 7 days), and the weekly-target streak.
@@ -257,9 +257,10 @@
   }
   function buildEx(name, nSets, mode, today) {
     const p = SS.prescribePhase(name, mode, S.sessions, today), bw = !!SS.EXERCISES[name].bodyweight;
+    const hv = !bw && p.setting == null && SS.heavyOk(name, mode);
     return {
-      name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false,
-      cal: (!bw && p.setting == null) ? { tries: [], locked: false, skipped: false, next: null, msg: '', cur: { reps: '', rir: '' } } : null,
+      name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false, heavy: hv,
+      cal: (!bw && p.setting == null) ? { tries: [], locked: false, skipped: false, next: hv ? SS.heavyStart(name) : null, msg: '', cur: { reps: '', rir: '' } } : null,
       sets: Array.from({ length: nSets }, () => ({ reps: '', rir: '' }))
     };
   }
@@ -331,8 +332,8 @@
   function calPanel(e, i) {
     const c = e.cal, guess = c.next || SS.startGuess(e.name), EQ = SS.eq(e.name), combo = EQ.kind === 'rods' ? SS.rodCombo(guess) : null;
     const tries = c.tries.map(t => '<div class="small">' + SS.unit(e.name, t.setting) + ': ' + t.reps + ' reps, ' + t.rir + (t.rir === 4 ? '+' : '') + ' left → ' + esc(t.verdictText || '') + '</div>').join('');
-    return '<div class="calpanel"><b>Find your setting</b> <span class="small">try ' + (c.tries.length + 1) + ' of 4</span>' +
-      '<div class="note">' + EQ.prompt + ' <b>' + guess + '</b>' + (combo ? ' (' + combo.join(' + ') + ')' : (EQ.kind === 'rods' ? '' : EQ.kind === 'plate' ? ' lb per side' : ' lb')) + '. Do as many clean reps as you can and stop when you have about 2 left. Then enter what happened.</div>' +
+    return '<div class="calpanel"><b>' + (e.heavy ? 'Heavy 5: find your weight' : 'Find your setting') + '</b> <span class="small">try ' + (c.tries.length + 1) + ' of 4</span>' +
+      '<div class="note">' + EQ.prompt + ' <b>' + guess + '</b>' + (combo ? ' (' + combo.join(' + ') + ')' : (EQ.kind === 'rods' ? '' : EQ.kind === 'plate' ? ' lb per side' : ' lb')) + '. ' + (e.heavy ? 'Do as many clean reps as you can, aiming for about 5. Stop when your form starts to slip. Then enter what happened.' : 'Do as many clean reps as you can and stop when you have about 2 left. Then enter what happened.') + '</div>' +
       (c.msg ? '<div class="hint">' + esc(c.msg) + '</div>' : '') + tries +
       '<div class="setrow"><span class="small">Try</span><input type="number" inputmode="numeric" min="0" max="60" placeholder="Reps" value="' + esc(c.cur.reps) + '" data-in="calreps" data-i="' + i + '">' +
       '<select data-in="calrir" data-i="' + i + '"><option value="">Reps left</option>' + ['0', '1', '2', '3', '4'].map(v => '<option value="' + v + '"' + (String(c.cur.rir) === v ? ' selected' : '') + '>' + (v === '0' ? '0 (failure)' : v === '4' ? '4+' : v) + ' left</option>').join('') + '</select></div>' +
@@ -375,7 +376,7 @@
         (open ? '<div class="ex-body">' +
           howTo(e.name, su, i) +
           '<div class="note">' + esc(ex.tips) + '</div><div class="note">' + esc(lastTxt) + '</div>' + (calibrating ? '' : '<div class="hint">' + esc(e.cal && e.cal.msg ? e.cal.msg : e.note) + '</div>') +
-          work + (e.done || e.sets.some(x => +x.reps > 0) ? '' : '<button class="ghost full" style="margin-top:6px" data-act="swap" data-i="' + i + '">Swap this lift</button>') + '</div>' : '') + '</div>';
+          work + (e.done || e.sets.some(x => +x.reps > 0) ? '' : (e.bw || calibrating ? '' : '<button class="ghost full" style="margin-top:6px" data-act="retest" data-i="' + i + '">Retest my weight' + (SS.heavyOk(e.name, d.mode) ? ' (Heavy 5)' : '') + '</button>') + '<button class="ghost full" style="margin-top:6px" data-act="swap" data-i="' + i + '">Swap this lift</button>') + '</div>' : '') + '</div>';
     }).join('');
     el.innerHTML = head + cards + '<div class="grid"><div class="row wide"><button class="ghost" data-act="sessadd">+ Add a lift (today only)</button></div><div class="row wide"><button class="danger" data-act="discard">Discard</button><button data-act="finish">Finish session</button></div></div>';
     if (scrollEx) { scrollEx = false; const cards = el.querySelectorAll('.ex-card'), c = cards[openEx]; if (c) window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 60)); }
@@ -436,10 +437,13 @@
     const prs = Object.keys(after).filter(k => after[k].date === d.date && (before[k] && after[k].value > before[k].value));
     S.draft = null; save(); closeModal(); show('home'); reviewModal(sess, prs);
   }
+  let lastReview = null;
+  const feelBtns = (si, ei, e, m) => '<span class="feelrow"><button class="ghost tiny feelbtn' + (e.feel === 'easy' ? ' on' : '') + '" data-act="feel" data-si="' + si + '" data-ei="' + ei + '" data-f="easy"' + (m ? ' data-m="1"' : '') + '>Felt too easy</button><button class="ghost tiny feelbtn' + (e.feel === 'hard' ? ' on' : '') + '" data-act="feel" data-si="' + si + '" data-ei="' + ei + '" data-f="hard"' + (m ? ' data-m="1"' : '') + '>Too hard</button></span>';
   function reviewModal(sess, prs) {
-    const rows = sess.exercises.map(e => {
+    lastReview = { sess, prs }; const si = S.sessions.indexOf(sess);
+    const rows = sess.exercises.map((e, ei) => {
       const v = SS.verdict(e.name, e, sess.mode), nx = SS.prescribe(e.name, 'PUSH', S.sessions, todayDate());
-      return '<div class="ex-line"><b>' + esc(e.name) + '</b><span class="vchip v-' + v.key + '">' + v.label + '</span></div><div class="small" style="margin-bottom:4px">' + esc(v.text + (nx.setting ? ' Next Send It: ' + SS.unit(e.name, nx.setting) + '.' : '')) + '</div>';
+      return '<div class="ex-line"><b>' + esc(e.name) + '</b><span class="vchip v-' + v.key + '">' + v.label + '</span></div><div class="small" style="margin-bottom:4px">' + esc(v.text + (nx.setting ? ' Next time: ' + SS.unit(e.name, nx.setting) + '.' : '')) + '</div>' + (SS.EXERCISES[e.name].bodyweight ? '' : feelBtns(si, ei, e, true));
     }).join('');
     const vs = sess.exercises.map(e => SS.verdict(e.name, e, sess.mode).key), cnt = k => vs.filter(x => x === k).length;
     const sit = prs.length ? 'pr' : cnt('heavy') > cnt('right') ? 'heavy' : cnt('light') > cnt('right') ? 'light' : cnt('right') ? 'right' : 'done';
@@ -599,7 +603,7 @@
     const VL = { right: 'Right on', light: 'Too light', heavy: 'Too heavy', plan: 'On plan' };
     const hist = '<div class="card wide"><h3>History</h3>' + (S.sessions.length ? S.sessions.slice().reverse().slice(0, 20).map(s =>
       '<details><summary>' + s.date + ' · ' + (s.workout ? wName(s) : 'Session') + ' · ' + SS.modeName(s.mode) + '</summary>' +
-      s.exercises.map(e => '<div class="note">' + esc(e.name) + ': ' + (e.setting ? SS.unit(e.name, e.setting) + ' × ' : 'bodyweight × ') + e.sets.map(x => x.reps).join(', ') + (VL[e.verdict] ? ' · ' + VL[e.verdict] : '') + '</div>').join('') + (s.note ? '<div class="small">' + esc(s.note) + '</div>' : '') + '</details>').join('') : '<div class="note">No sessions yet.</div>') + '</div>';
+      s.exercises.map((e, ei) => '<div class="note">' + esc(e.name) + ': ' + (e.setting ? SS.unit(e.name, e.setting) + ' × ' : 'bodyweight × ') + e.sets.map(x => x.reps).join(', ') + (VL[e.verdict] ? ' · ' + VL[e.verdict] : '') + (e.setting ? '<div>' + feelBtns(S.sessions.indexOf(s), ei, e, false) + '</div>' : '') + '</div>').join('') + (s.note ? '<div class="small">' + esc(s.note) + '</div>' : '') + '</details>').join('') : '<div class="note">No sessions yet.</div>') + '</div>';
     $('#progress').innerHTML = '<div class="grid">' + reportCard() + look + effort + health + str + cons + wCard + hist + '</div>';
     renderPhotos();
   }
@@ -623,7 +627,7 @@
         (wk ? '<div class="small">Week ' + wk + ' of ' + PH[curPh].title + '.' + ((curPh === 'build' || curPh === 'steady') && wk >= 6 ? ' About time for a deload week if you feel beat up or the weights stopped moving.' : '') + '</div>' : '')) + '</div>';
     $('#settings').innerHTML = '<div class="grid">' + phaseCard + lookCard + goalCard +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
-      '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="rigOrder">Order lifts by machine setup</label><select id="rigOrder" data-set="rigOrder"><option value="on"' + (s.rigOrder !== 'off' ? ' selected' : '') + '>On: fewer machine changes</option><option value="off"' + (s.rigOrder === 'off' ? ' selected' : '') + '>Off: priority order only</option></select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
+      '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="heavy5">Heavy 5 test to find weights (big lifts, Send It days)</label><select id="heavy5" data-set="heavy5"><option value="on"' + (s.heavy5 !== 'off' ? ' selected' : '') + '>On</option><option value="off"' + (s.heavy5 === 'off' ? ' selected' : '') + '>Off (use the standard finder)</option></select><label class="f" for="rigOrder">Order lifts by machine setup</label><select id="rigOrder" data-set="rigOrder"><option value="on"' + (s.rigOrder !== 'off' ? ' selected' : '') + '>On: fewer machine changes</option><option value="off"' + (s.rigOrder === 'off' ? ' selected' : '') + '>Off: priority order only</option></select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
       '<div class="card"><h2>Schedule</h2><div class="note">' + esc(SS.SCHEDULE_TEAM || '') + ' Team calendar loaded for ' + (yrs.join(', ') || 'no years') + '.</div>' +
       '<div class="small">Add the next year in schedule-data.js (see README). Manual changes you made:</div>' +
       (ov.length ? ov.map(k => '<div class="note">' + k + ': ' + SS.NAMES[S.overrides[k]] + '</div>').join('') + '<button class="ghost" data-act="clearov">Clear all changes</button>' : '<div class="note">None.</div>') + '</div>' +
@@ -631,7 +635,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.32</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.33</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -742,7 +746,7 @@
         if (!(reps >= 0) || c.cur.reps === '' || c.cur.rir === '') { toast('Enter your reps and how many were left.'); break; }
         const setting = c.next || SS.startGuess(e.name);
         c.tries.push({ setting, reps, rir: +c.cur.rir });
-        const r = SS.calibrate(e.name, c.tries); c.tries[c.tries.length - 1].verdictText = r.short; c.msg = r.message;
+        const r = SS.calibrate(e.name, c.tries, e.heavy); c.tries[c.tries.length - 1].verdictText = r.short; c.msg = r.message;
         if (r.status === 'locked') {
           c.locked = true; e.setting = r.setting;
           const t = c.tries.filter(x => x.setting === r.setting)[0];
@@ -750,6 +754,8 @@
         } else { c.next = r.setting; c.cur = { reps: '', rir: '' }; }
         save(); render(); break;
       }
+      case 'retest': { const e = d.ex[i], hv = SS.heavyOk(e.name, d.mode); e.heavy = hv; e.cal = { tries: [], locked: false, skipped: false, next: hv ? SS.heavyStart(e.name, e.setting) : null, msg: '', cur: { reps: '', rir: '' } }; e.setting = null; save(); render(); break; }
+      case 'feel': { const sx = S.sessions[+el.dataset.si], ex = sx && sx.exercises[+el.dataset.ei]; if (!ex) break; const f = el.dataset.f; if (ex.feel === f) delete ex.feel; else ex.feel = f; save(); if (el.dataset.m && lastReview) reviewModal(lastReview.sess, lastReview.prs); else render(); break; }
       case 'calskip': { const e = d.ex[i]; e.cal.skipped = true; e.setting = e.cal.next || SS.startGuess(e.name); save(); render(); break; }
       case 'photoview': photoView(+el.dataset.id); break;
       case 'photodel': photoDel(+el.dataset.id); break;
@@ -845,7 +851,7 @@
     }
     if (t.dataset && t.dataset.set) {
       const k = t.dataset.set, num = ['goalFirst', 'goalLong', 'target', 'minutes'].includes(k);
-      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes' || k === 'bg' || k === 'rigOrder') syncPriority(); save(); if (k === 'equipment' || k === 'minutes' || k === 'rigOrder') render();
+      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes' || k === 'bg' || k === 'rigOrder' || k === 'heavy5') syncPriority(); save(); if (k === 'equipment' || k === 'minutes' || k === 'rigOrder') render();
     }
   });
 

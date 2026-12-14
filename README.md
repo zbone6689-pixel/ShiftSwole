@@ -84,3 +84,8 @@ The "Show animation" drawing is now a shaded figure with depth (far arm and leg 
 - "+ Add a lift" on any workout card adds it every time (remove with the x). Inside a session, "+ Add a lift (today only)" and "Swap this lift".
 - Cardio: choose Bike or Rower on the Home cardio card. They progress separately (rower starts at 10 min, caps at 20).
 - Stored in `S.custom` and `S.addons` (both included in the JSON backup).
+
+## Heavy 5, bigger isolation jumps, felt-too-easy (V8.33)
+- Compound lifts with no history use a **Heavy 5** on Send It days: do as many clean reps as you can (aim for about 5). The app estimates your max from reps plus reps left and sets the working weight for the rep range. Any lift has a "Retest my weight" button in a session. Turn it off in Settings.
+- Isolation lifts progress in two-step jumps (10 lb per side on the rods) instead of one.
+- After a session, tap "Felt too easy" or "Too hard" on any lift (in the review or in Progress, History). The next prescription uses it in any mode, including Cruise.
