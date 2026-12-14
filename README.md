@@ -73,3 +73,6 @@ Workout D (Seated Row 3, Lateral Raise 4, Reverse Fly 3, Bicep Curl 3, Hammer Cu
 
 ## Coach voice (V8.28)
 The coach has about 215 lines across 22 situations in three voices (Mild, Drill sergeant, Brutal). Home mixes the plain line with lines about today's workout (leg day, arms day), your phase, your week and your streak. A line never repeats two days in a row for the same situation. The weekly card and session review get their own praise and trash talk. It still goes after effort and excuses only, never your body.
+
+## Illustrated animations with muscles (V8.29)
+The "Show animation" drawing is now a shaded figure with depth (far arm and leg behind, torso, head, shoes) instead of a stick figure. The main muscle glows orange and gets brighter toward the hard part of the rep, helper muscles glow amber, and a legend under the drawing names them. Squat, Stiff Leg Dead Lift and Calf Raise (and their dumbbell and gym versions) now have animations too. The poses are the same joint data as before, so every lift still works. Muscle assignments live in `SS.ANIM_MUSCLES` in animations.js.

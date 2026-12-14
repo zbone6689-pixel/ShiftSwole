@@ -250,7 +250,7 @@
     const h = SS.HOWTO[name]; if (!h) return '';
     const mine = (su.seat || su.pulley) ? '<div class="note">My notes: ' + esc([su.seat, su.pulley].filter(Boolean).join(' · ')) + '</div>' : '';
     return (SS.animFor(name) ? '<div class="animrow"><button class="full animbtn" data-act="anim" data-n="' + esc(name) + '">' + (animOn[name] ? '■ Hide' : '▶ Show') + ' animation</button></div>' +
-        (animOn[name] ? '<div class="animbox" data-n="' + esc(name) + '"><svg viewBox="0 -10 200 170" role="img" aria-label="' + esc(name) + ' motion"></svg><div class="acue small"></div><div class="small">Simple drawing of the motion. The manual page shows the real machine parts.</div></div>' : '') : '') +
+        (animOn[name] ? '<div class="animbox" data-n="' + esc(name) + '"><svg viewBox="0 -10 200 170" role="img" aria-label="' + esc(name) + ' motion"></svg><div class="acue small"></div><div class="amus"></div><div class="small">Drawing of the motion. Orange is the main muscle, amber helps. The manual page shows the real machine parts.</div></div>' : '') : '') +
       '<details class="howto"><summary>How to set up and do it</summary><div class="note"><b>Setup:</b> ' + esc(h.gear) + '</div><ol class="steps">' + h.steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
       h.keys.map(x => '<div class="hint">' + esc(x) + '</div>').join('') +
       '<div class="small">' + (h.manual ? 'From the Bowflex Xceed manual, page ' + h.page + '.' : 'General guidance' + (h.page ? '; check manual page ' + h.page + ' for the Xceed specifics.' : '.')) + '</div></details>' +
@@ -559,7 +559,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.28</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.29</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------

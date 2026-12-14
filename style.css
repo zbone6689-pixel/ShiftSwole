@@ -256,3 +256,5 @@ body.on-train .nav button.restbtn{display:block}
 body.on-train .screen#train{padding-bottom:28px}
 .nav button{min-width:0;padding-left:2px;padding-right:2px;font-size:14px}
 .nav button[data-nav]{flex:1 1 0}
+
+.amus{font-size:13px;margin:2px 0 4px}.mm.main{color:#ff8a65;font-weight:700}.mm.help{color:#ffc24d}
