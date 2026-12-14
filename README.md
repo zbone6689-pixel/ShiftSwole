@@ -70,3 +70,6 @@ Settings has a Training phase switch. Build is the default.
 - **Deload:** one easy week. About half the sets (the least important lifts are dropped), one rod step lighter, stop with 3-4 reps left, no Send It days. It ends by itself after 7 days and puts you back in the phase you came from. After about 6 weeks in Build or Steady, Settings suggests one.
 Sessions are saved with their phase, and a deload week does not count toward progression because it runs as Cruise.
 Workout D (Seated Row 3, Lateral Raise 4, Reverse Fly 3, Bicep Curl 3, Hammer Curl 3, Triceps Extension 4, Bird Dog 2) is only in the Build rotation but can be started from the Train tab in any phase.
+
+## Coach voice (V8.28)
+The coach has about 215 lines across 22 situations in three voices (Mild, Drill sergeant, Brutal). Home mixes the plain line with lines about today's workout (leg day, arms day), your phase, your week and your streak. A line never repeats two days in a row for the same situation. The weekly card and session review get their own praise and trash talk. It still goes after effort and excuses only, never your body.

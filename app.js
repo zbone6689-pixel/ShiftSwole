@@ -77,9 +77,14 @@
   const syncPriority = () => { applyTheme(); SS.rigOrder = S.settings.rigOrder !== 'off'; SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
   const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
   const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
+  // Sessions in the 7-day block k weeks back (k = 0 is the last 7 days), and the weekly-target streak.
+  const weekN = k => { const t = todayDate(); return S.sessions.filter(x => { const d = SS.parseYmd(x.date); return d >= SS.addDays(t, -7 * k - 6) && d <= SS.addDays(t, -7 * k); }).length; };
+  function weekStreak() { const tg = effTarget(); let w = 0; for (let k = 1; k < 52 && weekN(k) >= tg; k++) w++; if (weekN(0) >= tg) w++; return w; }
   function coachLine(c) {
     if (S.draft) return '';
-    if (c.done) return voice('done');
+    const tgt = effTarget(), n7 = weekN(0), wk = weekStreak(), vars = { n: n7, t: tgt, left: Math.max(0, tgt - n7), w: wk };
+    const pick = (cands, salt) => cands[SS.hash(salt + c.ymd) % cands.length];
+    if (c.done) return voice(n7 >= tgt ? pick(['done', 'week_hit'], 'd') : 'done', vars);
     const ex = S.excuses.filter(x => x.date === c.ymd)[0];
     if (ex && modeOverride) return voice(ex.lazy ? 'excuse_lazy' : 'excuse_ok');
     if (c.r.sleep != null && c.r.sleep < 5) return voice('lowsleep');
@@ -87,7 +92,13 @@
     const last = S.sessions.map(s => s.date).sort().pop();
     const gap = last ? SS.daysBetween(SS.parseYmd(last), c.today) : 0;
     if (last && gap >= 4) return voice('gap', { n: gap });
-    return voice(c.mode === 'PUSH' ? 'ready' : 'easy');
+    // Mix it up: the plain line, plus lines about today's workout, your phase and your streak.
+    const cands = [c.mode === 'PUSH' ? 'ready' : 'easy'], w = c.plan && c.plan.workout;
+    if (w === 'C') cands.push('legday', 'legday'); if (w === 'D') cands.push('armsday', 'armsday');
+    if (SS.phase === 'build' || SS.phase === 'maintain' || SS.phase === 'deload') cands.push('phase_' + SS.phase);
+    if (wk >= 2) cands.push('streak');
+    if (n7 > 0 && n7 < tgt) cands.push(n7 >= tgt - 1 ? 'week_close' : 'week_mid');
+    return voice(pick(cands, 'c'), vars);
   }
 
   function bikeBox(c) {
@@ -447,8 +458,8 @@
     if (n < tgt) fix = 'Get ' + (tgt - n) + ' more session' + (tgt - n > 1 ? 's' : '') + ' in to hit your target of ' + tgt + '.';
     else if (lightPct >= .4) fix = 'You are going too light. Add resistance when you finish with 3+ reps left.';
     else if (stalled.length) fix = stalled[0] + ' has stalled. Same setting, no new reps in 3 sessions. Chase more reps or add a step.';
-    const sit = n >= tgt ? 'right' : lazy ? 'excuse_lazy' : n === 0 ? 'gap' : 'ready';
-    return '<div class="card wide"><h2>This week</h2>' + coachHtml(voice(sit, { n: 7 })) +
+    const sit = n >= tgt ? 'week_hit' : lazy ? 'excuse_lazy' : n === 0 ? 'week_zero' : n >= tgt - 1 ? 'week_close' : 'week_mid';
+    return '<div class="card wide"><h2>This week</h2>' + coachHtml(voice(sit, { n: n, t: tgt, left: Math.max(0, tgt - n), w: streak })) +
       '<div class="row" style="margin:6px 0"><div><div class="stat">' + n + '/' + tgt + '</div><div class="small">sessions, last 7 days</div></div><div><div class="stat">' + streak + '</div><div class="small">week streak</div></div><div><div class="stat">' + lazy + '</div><div class="small">lazy excuses</div></div></div>' +
       '<div class="note">Bike: ' + bikeMin + ' min this week.</div>' +
       '<div class="note"><b>Fix this:</b> ' + esc(fix) + '</div></div>';
@@ -548,7 +559,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.27</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.28</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
