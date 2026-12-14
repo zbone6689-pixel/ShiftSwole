@@ -61,3 +61,12 @@ On short screens (under 600 px tall, such as a folded Galaxy Fold cover screen o
 
 ## Rest button (V8.24)
 A round button sits in the center of the bottom tab bar on the Train screen, so it never scrolls away. Tap it to start a rest timer (120 s after compound lifts, 75 s after isolation work, based on the lift you have open). A ring fills while it counts down, it shows GO with a buzz when time is up, and holding it for about half a second stops it. Finishing a lift starts it automatically. The timer keeps running if you look at another tab.
+
+## Training phases and the Build week (V8.27)
+Settings has a Training phase switch. Build is the default.
+- **Build:** 4 sessions a week in the order A (upper), C (legs), B (upper), D (arms, delts and back stability), then around again. Every priority muscle is trained in 3 of the 4 sessions, legs once. Send It days are allowed and the app pushes reps and weight.
+- **Steady:** your own sessions-a-week setting (default 3), rotating A, B, C. Same as before V8.27.
+- **Maintain:** 2 sessions a week, a few fewer sets, never a Send It day, weights held.
+- **Deload:** one easy week. About half the sets (the least important lifts are dropped), one rod step lighter, stop with 3-4 reps left, no Send It days. It ends by itself after 7 days and puts you back in the phase you came from. After about 6 weeks in Build or Steady, Settings suggests one.
+Sessions are saved with their phase, and a deload week does not count toward progression because it runs as Cruise.
+Workout D (Seated Row 3, Lateral Raise 4, Reverse Fly 3, Bicep Curl 3, Hammer Curl 3, Triceps Extension 4, Bird Dog 2) is only in the Build rotation but can be started from the Train tab in any phase.

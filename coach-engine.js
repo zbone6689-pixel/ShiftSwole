@@ -54,6 +54,7 @@ window.SS = window.SS || {};
     else if (dates.has(key(-1)) && level === 3) { level = 2; reasons.push('You trained yesterday, so no back-to-back Send It day.'); }
     if (last7 >= target && level > 0) { level = 0; reasons.push('You already have ' + last7 + ' sessions in the last 6 days (target ' + target + ' a week).'); }
 
+    if (SS.phaseInfo && SS.phaseInfo().cap === 'HOLD' && level > 2) { level = 2; reasons.push(SS.phaseInfo().title + ' phase: no Send It days. Same weights.'); }
     let pen = 0;
     if (r.sleep != null) {
       if (r.sleep < 5) { pen += 2; reasons.push('Under 5 hours of sleep.'); }
@@ -97,11 +98,11 @@ window.SS = window.SS || {};
   SS.planSession = (mode, sessions, kneeLimit, force) => {
     if (mode === 'REST') return null;
     const sorted = sessions.slice().sort((a, b) => (a.date + (a.ts || 0)).localeCompare(b.date + (b.ts || 0)));
-    const lastW = sorted.length ? sorted[sorted.length - 1].workout : 'C';
-    const workout = (force && SS.TEMPLATES[force]) ? force : ({ A: 'B', B: 'C', C: 'A' }[lastW] || 'A'), t = SS.TEMPLATES[workout], legDay = workout === 'C';
+    const lastW = sorted.length ? sorted[sorted.length - 1].workout : null;
+    const workout = (force && SS.TEMPLATES[force]) ? force : SS.nextWorkout(lastW), t = SS.TEMPLATES[workout], legDay = workout === 'C';
     const P = SS.priority, D = SS.DEFAULT_PRIORITY, g = n => SS.EXERCISES[n].group;
     const adj = e => { if (legDay || P.length >= 6) return e.sets; const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
-    let base = t.exercises.map(e => ({ name: e.name, sets: adj(e) }));
+    let base = t.exercises.map(e => ({ name: e.name, sets: SS.scaleSets(adj(e)) }));
     if (!legDay && P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
       let at = -1; base.forEach((e, i) => { if (g(e.name) === 'chest') at = i; }); base.splice(at + 1, 0, { name: 'Chest Fly', sets: 2 });
     }
@@ -113,6 +114,11 @@ window.SS = window.SS || {};
     const seen = {};
     list = list.map(e => ({ name: SS.mapName(e.name), sets: e.sets })).filter(e => !seen[e.name] && (seen[e.name] = true));
     list = list.filter(e => SS.EXERCISES[e.name].knee < (kneeLimit || 4));
+    // Deload: about half the sets. Two sets is the floor per lift, so also drop the least important lifts.
+    if (SS.phase === 'deload' && mode !== 'MIN') {
+      const orig = t.exercises.reduce((n, e) => n + adj(e), 0), goal = Math.ceil(orig * 0.5), tot = () => list.reduce((n, e) => n + e.sets, 0), isPri = e => P.indexOf(SS.EXERCISES[e.name].group) >= 0;
+      while (tot() > goal && list.length > 4) { let k = -1; for (let i = list.length - 1; i >= 0; i--) if (!isPri(list[i])) { k = i; break; } list.splice(k >= 0 ? k : list.length - 1, 1); }
+    }
     // Fit the time you have: trim the least important work first, never the priority lifts before the rest.
     const isP = e => P.indexOf(g2(e.name)) >= 0, g2 = n => SS.EXERCISES[n].group;
     let trimmed = false;

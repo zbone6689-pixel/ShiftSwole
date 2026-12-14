@@ -62,7 +62,15 @@ SS.TEMPLATES = {
       { name: 'Leg Extension', sets: 2 }, { name: 'Bird Dog', sets: 2 }
     ]
   },
-  // Leg day on the Xceed. Comes up every third session (A, B, C, A, B, C).
+  // Build week 4th session: arms, delts and back stability. Only used in Build (A, legs, B, D).
+  D: {
+    label: 'Workout D: Arms and Delts', min: ['Lateral Raise', 'Bicep Curl', 'Triceps Extension'],
+    exercises: [
+      { name: 'Seated Row', sets: 3 }, { name: 'Lateral Raise', sets: 4 }, { name: 'Reverse Fly', sets: 3 },
+      { name: 'Bicep Curl', sets: 3 }, { name: 'Hammer Curl', sets: 3 }, { name: 'Triceps Extension', sets: 4 }, { name: 'Bird Dog', sets: 2 }
+    ]
+  },
+  // Leg day on the Xceed. Comes up every third session in Steady (A, B, C) and every other session in Build (A, C, B, D).
   C: {
     label: 'Workout C: Legs', min: ['Squat', 'Stiff Leg Dead Lift', 'Leg Extension'],
     exercises: [

@@ -14,7 +14,7 @@
   const KEY = 'ss8';
   const blank = () => ({
     v: 8,
-    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, voice: 'brutal', priority: ['back', 'shoulders', 'arms'], equipment: 'xceed', setupDone: false, minutes: 60, theme: 'blue', bg: 'charcoal' },
+    settings: { name: '', goalFirst: 240, goalLong: 220, target: 3, voice: 'brutal', priority: ['back', 'shoulders', 'arms'], equipment: 'xceed', setupDone: false, phase: 'build', minutes: 60, theme: 'blue', bg: 'charcoal' },
     readiness: {}, sessions: [], weights: [], measures: [], excuses: [], bikes: [], overrides: {}, setups: {}, draft: null, lastBackup: null
   });
   let S;
@@ -48,10 +48,19 @@
 
   // ---------- derived state ----------
   let modeOverride = null, editCheckin = false, openEx = 0, screen = 'home';
+  // Training phase (Build / Steady / Maintain / Deload). Deload ends by itself after 7 days.
+  function syncPhase() {
+    const t = todayDate(), r = SS.phaseResolve(S.settings, t);
+    if (!S.settings.phaseSince) { S.settings.phaseSince = SS.ymd(t); save(); }
+    if (r.ended) { const was = S.settings.phase; S.settings.phase = r.phase; S.settings.phaseSince = SS.ymd(t); delete S.settings.deloadStart; delete S.settings.phaseBack; SS.phase = r.phase; save(); setTimeout(() => toast('Deload is over. Back to ' + SS.PHASES[r.phase].title + '.'), 400); }
+    SS.phase = r.phase;
+  }
+  const effTarget = () => SS.phaseTarget(S.settings.target);
   function ctx() {
+    syncPhase();
     const today = todayDate(), ymd = SS.ymd(today), r = S.readiness[ymd] || {};
     const readiness = { sleep: r.sleep, energy: r.energy, sore: r.sore };
-    const d = SS.decide({ date: today, sessions: S.sessions, readiness, target: S.settings.target });
+    const d = SS.decide({ date: today, sessions: S.sessions, readiness, target: effTarget() });
     const mode = modeOverride || d.mode;
     const plan = SS.planSession(mode, S.sessions, d.kneeLimit);
     const done = S.sessions.find(s => s.date === ymd);
@@ -189,7 +198,7 @@
     // week count + fuel (scrolls inside if long)
     const last7 = S.sessions.filter(s => { const dd = SS.daysBetween(SS.parseYmd(s.date), c.today); return dd >= 0 && dd <= 6; }).length;
     const meals = mealsFor(t, weekend, n), nx = meals[0];
-    const fuelCard = '<div class="card c-fuel"><div class="fscroll"><div class="row" style="align-items:flex-start;gap:10px"><div style="flex:0 0 78px"><div class="stat">' + last7 + '/' + S.settings.target + '</div><div class="small">sessions, 7 days</div></div>' +
+    const fuelCard = '<div class="card c-fuel"><div class="fscroll"><div class="row" style="align-items:flex-start;gap:10px"><div style="flex:0 0 78px"><div class="stat">' + last7 + '/' + effTarget() + '</div><div class="small">sessions, 7 days</div></div>' +
       '<div style="min-width:0"><b>' + (nx.m != null ? 'Eat next' : 'Eat today') + '</b> <button class="ghost tiny" data-act="meals">All meals</button><div class="meal"><b>' + esc(nx.when) + '</b> ' + esc(nx.what) + '</div></div></div>' + backupNag() + lookNag() + '</div></div>';
 
     $('#home').innerHTML = '<div class="home-wrap">' + todayCard + checkin + mission + stripCard + fuelCard + '</div>';
@@ -214,7 +223,7 @@
     S.draft = {
       date: c.ymd, mode, workout: plan.workout, label: plan.label, ts: Date.now(),
       ex: plan.exercises.map(e => {
-        const p = SS.prescribe(e.name, mode, S.sessions, c.today), bw = !!SS.EXERCISES[e.name].bodyweight;
+        const p = SS.prescribePhase(e.name, mode, S.sessions, c.today), bw = !!SS.EXERCISES[e.name].bodyweight;
         return {
           name: e.name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false,
           cal: (!bw && p.setting == null) ? { tries: [], locked: false, skipped: false, next: null, msg: '', cur: { reps: '', rir: '' } } : null,
@@ -248,10 +257,10 @@
   }
   function workoutList() {
     const c = ctx(), mode = c.mode === 'REST' ? 'HOLD' : c.mode, nextW = SS.planSession('PUSH', S.sessions, c.d.kneeLimit).workout;
-    const note = c.mode === 'REST' ? '<div class="note">Today is a ' + SS.modeName('REST') + ' day. You can still start a workout. It runs as ' + SS.modeName('HOLD') + '.</div>' : '<div class="note">Today: ' + SS.modeName(c.mode) + '. Tap Start on any workout, or look through them first.</div>';
-    const cards = ['A', 'B', 'C'].map(w => {
+    const note = c.mode === 'REST' ? '<div class="note">Today is a ' + SS.modeName('REST') + ' day. You can still start a workout. It runs as ' + SS.modeName('HOLD') + '.</div>' : '<div class="note">Today: ' + SS.modeName(c.mode) + '. Phase: ' + SS.phaseInfo().title + '. Tap Start on any workout, or look through them first.</div>';
+    const cards = ['A', 'B', 'C', 'D'].map(w => {
       const p = SS.planSession(mode, S.sessions, c.d.kneeLimit, w);
-      return '<div class="card wkcard"><div class="row" style="align-items:center;gap:8px"><b style="flex:1;min-width:0">' + esc(p.label) + '</b>' + (w === nextW ? '<span class="badge m-PUSH">Next up</span>' : '') + '</div>' +
+      return '<div class="card wkcard"><div class="row" style="align-items:center;gap:8px"><b style="flex:1;min-width:0">' + esc(p.label) + '</b>' + (w === nextW ? '<span class="badge m-PUSH">Next up</span>' : (w === 'D' && SS.phase !== 'build' ? '<span class="badge" style="background:#455a64">Build only</span>' : '')) + '</div>' +
         '<div class="small">' + p.exercises.length + ' lifts · ~' + p.est + ' min' + (p.setups > 1 ? ' · ' + p.setups + ' setups' : '') + '</div>' + planLines(p, mode) + setupsLine(p).replace('class="small"', 'class="small" style="margin-top:4px"') +
         '<button class="full" style="margin-top:8px" data-act="startw" data-w="' + w + '">Start ' + esc(p.label) + '</button></div>';
     }).join('');
@@ -338,7 +347,7 @@
     if (!exs.length) { toast('Log at least one set first, or discard the session.'); return; }
     if (exs.some(e => !SS.EXERCISES[e.name].bodyweight && !e.setting)) { toast('Pick a rod setting for every lift you logged.'); return; }
     const before = SS.records(S.sessions).best;
-    const sess = { date: d.date, ts: Date.now(), mode: d.mode, workout: d.workout, note: ($('#sessNote') || {}).value || '', exercises: exs };
+    const sess = { date: d.date, ts: Date.now(), mode: d.mode, workout: d.workout, phase: SS.phase, note: ($('#sessNote') || {}).value || '', exercises: exs };
     S.sessions.push(sess);
     const after = SS.records(S.sessions).best;
     const prs = Object.keys(after).filter(k => after[k].date === d.date && (before[k] && after[k].value > before[k].value));
@@ -421,7 +430,7 @@
     });
   }
   function reportCard() {
-    const today = todayDate(), tgt = S.settings.target, ago = n => SS.ymd(SS.addDays(today, -n));
+    const today = todayDate(), tgt = effTarget(), ago = n => SS.ymd(SS.addDays(today, -n));
     const inBlock = k => S.sessions.filter(s => { const d = SS.parseYmd(s.date); return d >= SS.addDays(today, -7 * k - 6) && d <= SS.addDays(today, -7 * k); }).length;
     const n = inBlock(0), met = k => inBlock(k) >= tgt;
     let streak = 0; for (let k = 1; k < 52 && met(k); k++) streak++; if (met(0)) streak++;
@@ -491,8 +500,8 @@
       const end = SS.addDays(today, -7 * k), start = SS.addDays(end, -6);
       const n = S.sessions.filter(s => { const dd = SS.parseYmd(s.date); return dd >= start && dd <= end; }).length; bars.push(n);
     }
-    const mx = Math.max(S.settings.target, ...bars, 1);
-    const cons = '<div class="card"><h3>Weekly consistency</h3><div class="bar">' + bars.map(n => '<div class="' + (n >= S.settings.target ? 'hit' : '') + '" style="height:' + Math.max(3, (n / mx) * 100) + '%"><span>' + n + '</span></div>').join('') + '</div><div class="small">Sessions per 7-day block, oldest to newest. Green = target of ' + S.settings.target + ' met.</div></div>';
+    const mx = Math.max(effTarget(), ...bars, 1);
+    const cons = '<div class="card"><h3>Weekly consistency</h3><div class="bar">' + bars.map(n => '<div class="' + (n >= effTarget() ? 'hit' : '') + '" style="height:' + Math.max(3, (n / mx) * 100) + '%"><span>' + n + '</span></div>').join('') + '</div><div class="small">Sessions per 7-day block, oldest to newest. Green = target of ' + S.settings.target + ' met.</div></div>';
 
     // strength
     const rec = SS.records(S.sessions);
@@ -523,7 +532,13 @@
     const goalCard = '<div class="card wide"><h2>Your goal</h2><div class="note">Pick the muscles you want to build most, as many as you like. They go first, get an extra set, and get the star. Pick all of them for an even plan with no extra emphasis. Your workout time keeps the session from running long.</div><div class="chips">' +
       GL.map(o => '<label class="chip"><input type="checkbox" data-prio="' + o[0] + '"' + (pr.indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div>' +
       '<div class="small">Starting plan: back, shoulders, arms. Change it any time. The next session uses it.</div></div>';
-    $('#settings').innerHTML = '<div class="grid">' + lookCard + goalCard +
+    const PH = SS.PHASES, wk = SS.phaseWeeks(s, todayDate()), curPh = s.phase || 'build';
+    const phaseCard = '<div class="card wide"><h2>Training phase</h2><label class="f" for="phaseSel">Where you are right now</label><select id="phaseSel" data-phase="1">' +
+      Object.keys(PH).map(k => '<option value="' + k + '"' + (curPh === k ? ' selected' : '') + '>' + PH[k].title + '</option>').join('') + '</select>' +
+      '<div class="note" style="margin-top:6px">' + esc(PH[curPh].blurb) + '</div>' +
+      (curPh === 'deload' && s.deloadStart ? '<div class="small">Deload started ' + s.deloadStart + '. It ends on its own and returns you to ' + PH[s.phaseBack && PH[s.phaseBack] ? s.phaseBack : 'steady'].title + '.</div>' :
+        (wk ? '<div class="small">Week ' + wk + ' of ' + PH[curPh].title + '.' + ((curPh === 'build' || curPh === 'steady') && wk >= 6 ? ' About time for a deload week if you feel beat up or the weights stopped moving.' : '') + '</div>' : '')) + '</div>';
+    $('#settings').innerHTML = '<div class="grid">' + phaseCard + lookCard + goalCard +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
       '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="rigOrder">Order lifts by machine setup</label><select id="rigOrder" data-set="rigOrder"><option value="on"' + (s.rigOrder !== 'off' ? ' selected' : '') + '>On: fewer machine changes</option><option value="off"' + (s.rigOrder === 'off' ? ' selected' : '') + '>Off: priority order only</option></select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
       '<div class="card"><h2>Schedule</h2><div class="note">' + esc(SS.SCHEDULE_TEAM || '') + ' Team calendar loaded for ' + (yrs.join(', ') || 'no years') + '.</div>' +
@@ -533,7 +548,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.26</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.27</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -703,6 +718,11 @@
     if (t && t.dataset && t.dataset.photo) { addPhoto(t.dataset.photo, t.files && t.files[0]); t.value = ''; return; }
     if (t.dataset && t.dataset.in === 'rir' && d) { d.ex[+t.dataset.i].sets[+t.dataset.j].rir = t.value; save(); }
     if (t.dataset && t.dataset.in === 'setting' && d) { d.ex[+t.dataset.i].setting = t.value ? +t.value : null; save(); render(); }
+    if (t.dataset && t.dataset.phase) {
+      const nv = t.value, was = S.settings.phase || 'build', ymd = SS.ymd(todayDate()); if (nv === was) return;
+      if (nv === 'deload') { S.settings.phaseBack = was; S.settings.deloadStart = ymd; } else { delete S.settings.deloadStart; delete S.settings.phaseBack; }
+      S.settings.phase = nv; S.settings.phaseSince = ymd; syncPhase(); save(); toast(SS.PHASES[nv].title + ' phase on. The next workout uses it.'); render(); return;
+    }
     if (t.dataset && t.dataset.prio) {
       const g = t.dataset.prio; let p = (S.settings.priority || []).slice();
       if (t.checked && p.indexOf(g) < 0) p.push(g); if (!t.checked) p = p.filter(x => x !== g);
