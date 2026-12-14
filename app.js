@@ -147,9 +147,9 @@
     const sel = (f, ph, opts, cur) => '<select data-ready="' + f + '" aria-label="' + ph + '"><option value="">' + ph + '</option>' +
       opts.map(o => '<option value="' + o[1] + '"' + (cur === o[1] ? ' selected' : '') + '>' + o[0] + '</option>').join('') + '</select>';
     const checkin = complete && !editCheckin
-      ? '<div class="card c-ci"><div class="row"><span class="note" style="flex:1">Check-in: sleep ' + r.sleep + 'h · energy ' + r.energy + '/5 · sore ' + r.sore + '/5</span><button class="ghost tiny" style="flex:0 0 auto" data-act="editcheckin">Edit</button></div></div>'
+      ? '<div class="card c-ci"><div class="row"><span class="note" style="flex:1">Check-in: sleep ' + (r.sleep < 5 ? 'under 5' : r.sleep >= 8 ? '8+' : r.sleep) + 'h · energy ' + r.energy + '/5 · sore ' + r.sore + '/5</span><button class="ghost tiny" style="flex:0 0 auto" data-act="editcheckin">Edit</button></div></div>'
       : '<div class="card c-ci"><div class="small" style="margin-bottom:4px">Quick check-in: how are you today?</div><div class="ci-sel">' +
-        sel('sleep', 'Sleep', [['Under 5 hrs', 4], ['5 hrs', 5], ['6 hrs', 6], ['7 hrs', 7], ['8+ hrs', 8]], r.sleep) +
+        sel('sleep', 'Sleep', [['Under 5 hrs', 4], ['5 hrs', 5], ['5.5 hrs', 5.5], ['6 hrs', 6], ['6.5 hrs', 6.5], ['7 hrs', 7], ['7.5 hrs', 7.5], ['8+ hrs', 8]], r.sleep) +
         sel('energy', 'Energy', [['1 · low', 1], ['2', 2], ['3', 3], ['4', 4], ['5 · great', 5]], r.energy) +
         sel('sore', 'Soreness', [['1 · none', 1], ['2', 2], ['3', 3], ['4', 4], ['5 · wrecked', 5]], r.sore) + '</div></div>';
 
@@ -533,7 +533,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.25</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.26</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
