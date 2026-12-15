@@ -112,6 +112,7 @@ window.SS = window.SS || {};
     const adj = e => { if (legDay || P.length >= 6) return e.sets; const inP = P.indexOf(g(e.name)) >= 0, inD = D.indexOf(g(e.name)) >= 0; return inP && !inD ? e.sets + 1 : !inP && inD ? Math.max(2, e.sets - 1) : e.sets; };
     let base = t.exercises.map(e => ({ name: e.name, sets: custom ? e.sets : SS.scaleSets(adj(e)) }));
     if (!custom) ((SS.addons || {})[workout] || []).forEach(a => { if (SS.EXERCISES[a.name] && !base.some(b => b.name === a.name)) base.push({ name: a.name, sets: a.sets || 3 }); });
+    if (SS.extraSet && mode === 'PUSH' && !custom && SS.phase !== 'deload') base.forEach(b => { b.sets = Math.min(6, b.sets + 1); });
     if (!legDay && !custom && P.indexOf('chest') >= 0 && !base.some(e => e.name === 'Chest Fly')) {
       let at = -1; base.forEach((e, i) => { if (g(e.name) === 'chest') at = i; }); base.splice(at + 1, 0, { name: 'Chest Fly', sets: 2 });
     }
@@ -205,6 +206,12 @@ window.SS = window.SS || {};
   // A setting is "right" when reps-to-failure lands 2 above your rep range (that is 8-12 reps with about 2 left).
   // First try for a Heavy 5: a bit above the usual start, or about 20% over your current working weight.
   SS.heavyStart = (name, cur) => { const eq = SS.eq(name), base = cur || SS.startGuess(name) * 1.4; return Math.max(eq.min, Math.min(eq.max, Math.round(base * (cur ? 1.2 : 1) / eq.step) * eq.step)); };
+  // Warm-up ramp toward a target weight. 3 sets for a heavy test, 2 for a normal lift. Steps are rounded to the equipment.
+  SS.warmupFor = (name, w, n) => {
+    if (w == null) return []; const eq = SS.eq(name), plan = n >= 3 ? [[0.4, 10], [0.6, 5], [0.8, 3]] : [[0.5, 8], [0.75, 4]], out = [];
+    plan.forEach(pr => { const v = Math.max(eq.min, Math.min(eq.max, Math.round(w * pr[0] / eq.step) * eq.step)); if (v < w && (!out.length || out[out.length - 1].w !== v)) out.push({ w: v, reps: pr[1] }); });
+    return out;
+  };
   SS.heavyOk = (name, mode) => SS.heavy5 !== false && !!SS.EXERCISES[name] && SS.EXERCISES[name].kind === 'compound' && !SS.EXERCISES[name].bodyweight && mode === 'PUSH';
   SS.startGuess = name => SS.eq(name).start[SS.EXERCISES[name].kind === 'compound' ? 'compound' : 'isolation'];
   SS.calibrate = (name, tries, heavy) => {

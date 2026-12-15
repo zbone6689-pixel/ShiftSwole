@@ -81,7 +81,7 @@
     root.dataset.theme = t[0]; root.dataset.bg = S.settings.bg === 'black' ? 'black' : 'charcoal';
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', S.settings.bg === 'black' ? '#000000' : '#0f1115');
   };
-  const syncPriority = () => { applyTheme(); SS.rigOrder = S.settings.rigOrder !== 'off'; SS.heavy5 = S.settings.heavy5 !== 'off'; SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
+  const syncPriority = () => { applyTheme(); SS.rigOrder = S.settings.rigOrder !== 'off'; SS.heavy5 = S.settings.heavy5 !== 'off'; SS.extraSet = S.settings.extraSet === 'on'; SS.minutes = S.settings.minutes || 60; SS.profile = SS.PROFILES[S.settings.equipment] ? S.settings.equipment : 'xceed'; SS.priority = (S.settings.priority && S.settings.priority.length ? S.settings.priority : SS.DEFAULT_PRIORITY).slice(); };
   const voice = (sit, vars) => SS.say(sit, S.settings.voice || 'brutal', SS.ymd(todayDate()), vars);
   const coachHtml = t => t ? '<div class="coach">' + esc(t) + '</div>' : '';
   // Sessions in the 7-day block k weeks back (k = 0 is the last 7 days), and the weekly-target streak.
@@ -255,11 +255,20 @@
     };
     openEx = 0; save(); show('train');
   }
+  function warmDefault(name, hv) { const pol = S.settings.warmups || 'tests'; return pol === 'all' ? SS.EXERCISES[name].kind === 'compound' : pol === 'tests' ? !!hv : false; }
+  function warmPanel(e, i, calibrating) {
+    if (e.bw || e.done) return '';
+    if (!e.warmOn) return '<button class="ghost tiny" style="margin:6px 0" data-act="warmtoggle" data-i="' + i + '">+ Warm-up sets</button>';
+    const W = calibrating ? (e.cal.tries.length === 0 ? (e.cal.next || SS.startGuess(e.name)) : null) : e.setting;
+    const w = SS.warmupFor(e.name, W, e.heavy || calibrating ? 3 : 2); e.wd = e.wd || [];
+    if (!w.length) return '<button class="ghost tiny" style="margin:6px 0" data-act="warmtoggle" data-i="' + i + '">Hide warm-up</button>';
+    return '<div class="warm"><b>Warm up first</b> <span class="small">(not logged, stop well short of failure)</span>' + w.map((x, k) => '<label class="warmrow"><input type="checkbox" data-in="warm" data-i="' + i + '" data-k="' + k + '"' + (e.wd[k] ? ' checked' : '') + '><span>' + esc(SS.unit(e.name, x.w)) + ' × ' + x.reps + '</span></label>').join('') + '<button class="ghost tiny" data-act="warmtoggle" data-i="' + i + '">Hide warm-up</button></div>';
+  }
   function buildEx(name, nSets, mode, today) {
     const p = SS.prescribePhase(name, mode, S.sessions, today), bw = !!SS.EXERCISES[name].bodyweight;
     const hv = !bw && p.setting == null && SS.heavyOk(name, mode);
     return {
-      name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false, heavy: hv,
+      name, bw, setting: p.setting, reps: p.reps, note: p.note, done: false, heavy: hv, warmOn: !bw && warmDefault(name, hv), wd: [],
       cal: (!bw && p.setting == null) ? { tries: [], locked: false, skipped: false, next: hv ? SS.heavyStart(name) : null, msg: '', cur: { reps: '', rir: '' } } : null,
       sets: Array.from({ length: nSets }, () => ({ reps: '', rir: '' }))
     };
@@ -371,12 +380,12 @@
       const work = calibrating ? calPanel(e, i) :
         (e.bw ? '' : '<div class="stepper"><button class="ghost" data-act="step" data-i="' + i + '" data-d="-1">−</button><select data-in="setting" data-i="' + i + '">' + opts + '</select><button class="ghost" data-act="step" data-i="' + i + '" data-d="1">+</button></div>' +
           '<div class="small">' + (EQ.kind !== 'rods' ? '' : combo ? 'Rods each side: ' + combo.join(' + ') + ' (nominal weight)' : 'Rod setting not chosen yet') + '</div>') +
-        setRows + '<button class="full" style="margin-top:8px" data-act="exdone" data-i="' + i + '">Done with ' + esc(e.name) + '</button>';
+ setRows + '<div class="row" style="margin-top:6px"><button class="ghost tiny" data-act="addset" data-i="' + i + '"' + (e.sets.length >= 8 ? ' disabled' : '') + '>+ Add a set</button>' + (e.sets.length > 1 && !e.sets[e.sets.length - 1].reps ? '<button class="ghost tiny" data-act="rmset" data-i="' + i + '">Remove last set</button>' : '') + '</div><button class="full" style="margin-top:8px" data-act="exdone" data-i="' + i + '">Done with ' + esc(e.name) + '</button>';
       return rigTag + '<div class="ex-card"><div class="ex-head" data-act="exopen" data-i="' + i + '"><div><b>' + (SS.isFocus(e.name) ? '★ ' : '') + esc(e.name) + '</b><div class="tgt">' + tgt + '</div></div>' + right + '</div>' +
         (open ? '<div class="ex-body">' +
           howTo(e.name, su, i) +
           '<div class="note">' + esc(ex.tips) + '</div><div class="note">' + esc(lastTxt) + '</div>' + (calibrating ? '' : '<div class="hint">' + esc(e.cal && e.cal.msg ? e.cal.msg : e.note) + '</div>') +
-          work + (e.done || e.sets.some(x => +x.reps > 0) ? '' : (e.bw || calibrating ? '' : '<button class="ghost full" style="margin-top:6px" data-act="retest" data-i="' + i + '">Retest my weight' + (SS.heavyOk(e.name, d.mode) ? ' (Heavy 5)' : '') + '</button>') + '<button class="ghost full" style="margin-top:6px" data-act="swap" data-i="' + i + '">Swap this lift</button>') + '</div>' : '') + '</div>';
+          (calibrating || !e.done ? warmPanel(e, i, calibrating) : '') + work + (e.done || e.sets.some(x => +x.reps > 0) ? '' : (e.bw || calibrating ? '' : '<button class="ghost full" style="margin-top:6px" data-act="retest" data-i="' + i + '">Retest my weight' + (SS.heavyOk(e.name, d.mode) ? ' (Heavy 5)' : '') + '</button>') + '<button class="ghost full" style="margin-top:6px" data-act="swap" data-i="' + i + '">Swap this lift</button>') + '</div>' : '') + '</div>';
     }).join('');
     el.innerHTML = head + cards + '<div class="grid"><div class="row wide"><button class="ghost" data-act="sessadd">+ Add a lift (today only)</button></div><div class="row wide"><button class="danger" data-act="discard">Discard</button><button data-act="finish">Finish session</button></div></div>';
     if (scrollEx) { scrollEx = false; const cards = el.querySelectorAll('.ex-card'), c = cards[openEx]; if (c) window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 60)); }
@@ -627,7 +636,7 @@
         (wk ? '<div class="small">Week ' + wk + ' of ' + PH[curPh].title + '.' + ((curPh === 'build' || curPh === 'steady') && wk >= 6 ? ' About time for a deload week if you feel beat up or the weights stopped moving.' : '') + '</div>' : '')) + '</div>';
     $('#settings').innerHTML = '<div class="grid">' + phaseCard + lookCard + goalCard +
       '<div class="card"><h2>You</h2>' + inp('name', 'Name', s.name) + inp('goalFirst', 'First goal weight (lb, optional)', s.goalFirst, 'number', 'inputmode="decimal"') + inp('goalLong', 'Long-term goal weight (lb, optional)', s.goalLong, 'number', 'inputmode="decimal"') +
-      '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="heavy5">Heavy 5 test to find weights (big lifts, Send It days)</label><select id="heavy5" data-set="heavy5"><option value="on"' + (s.heavy5 !== 'off' ? ' selected' : '') + '>On</option><option value="off"' + (s.heavy5 === 'off' ? ' selected' : '') + '>Off (use the standard finder)</option></select><label class="f" for="rigOrder">Order lifts by machine setup</label><select id="rigOrder" data-set="rigOrder"><option value="on"' + (s.rigOrder !== 'off' ? ' selected' : '') + '>On: fewer machine changes</option><option value="off"' + (s.rigOrder === 'off' ? ' selected' : '') + '>Off: priority order only</option></select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
+      '<label class="f" for="minutes">Time for each workout</label><select id="minutes" data-set="minutes">' + [30, 45, 60, 75, 90].map(n => '<option value="' + n + '"' + ((s.minutes || 60) === n ? ' selected' : '') + '>' + n + ' minutes</option>').join('') + '</select><label class="f" for="warmups">Warm-up sets</label><select id="warmups" data-set="warmups"><option value="tests"' + ((s.warmups || 'tests') === 'tests' ? ' selected' : '') + '>Before Heavy 5 tests only</option><option value="all"' + (s.warmups === 'all' ? ' selected' : '') + '>Before every big lift</option><option value="off"' + (s.warmups === 'off' ? ' selected' : '') + '>Off (you can still add them per lift)</option></select><label class="f" for="extraSet">One extra set on Send It days</label><select id="extraSet" data-set="extraSet"><option value="off"' + (s.extraSet !== 'on' ? ' selected' : '') + '>Off</option><option value="on"' + (s.extraSet === 'on' ? ' selected' : '') + '>On (about 2 more minutes per lift)</option></select><label class="f" for="heavy5">Heavy 5 test to find weights (big lifts, Send It days)</label><select id="heavy5" data-set="heavy5"><option value="on"' + (s.heavy5 !== 'off' ? ' selected' : '') + '>On</option><option value="off"' + (s.heavy5 === 'off' ? ' selected' : '') + '>Off (use the standard finder)</option></select><label class="f" for="rigOrder">Order lifts by machine setup</label><select id="rigOrder" data-set="rigOrder"><option value="on"' + (s.rigOrder !== 'off' ? ' selected' : '') + '>On: fewer machine changes</option><option value="off"' + (s.rigOrder === 'off' ? ' selected' : '') + '>Off: priority order only</option></select><label class="f" for="voice">Coach voice</label><select id="voice" data-set="voice">' + [['mild', 'Mild'], ['sergeant', 'Drill sergeant'], ['brutal', 'Brutal']].map(o => '<option value="' + o[0] + '"' + ((s.voice || 'brutal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><label class="f" for="target">Sessions per week</label><select id="target" data-set="target">' + [2, 3, 4, 5].map(n => '<option' + (s.target === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
       '<div class="card"><h2>Schedule</h2><div class="note">' + esc(SS.SCHEDULE_TEAM || '') + ' Team calendar loaded for ' + (yrs.join(', ') || 'no years') + '.</div>' +
       '<div class="small">Add the next year in schedule-data.js (see README). Manual changes you made:</div>' +
       (ov.length ? ov.map(k => '<div class="note">' + k + ': ' + SS.NAMES[S.overrides[k]] + '</div>').join('') + '<button class="ghost" data-act="clearov">Clear all changes</button>' : '<div class="note">None.</div>') + '</div>' +
@@ -635,7 +644,7 @@
       '<div class="card wide"><h2>Your data</h2><div class="note">Everything is stored on this phone. Back it up now and then. Progress photos stay on this phone only and are not included in the backup file.</div><div class="row"><button data-act="export">Export backup</button><button class="ghost" data-act="importpick">Import backup</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none"><div class="small" style="margin-top:6px">' + (S.lastBackup ? 'Last backup: ' + S.lastBackup : 'No backup yet.') + '</div>' +
       '<button class="danger full" style="margin-top:10px" data-act="reset">Reset all data</button></div>' +
-      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.34</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
+      '<div class="card wide"><h3>Install on your phone</h3><div class="note">iPhone: Share, then Add to Home Screen. Android: menu, then Install app. It works offline after the first load.</div><div class="small">ShiftSwole V8.35</div><button class="ghost" style="margin-top:8px" data-act="updateapp">Get latest version</button><div class="small">Your logs and settings are kept.</div></div></div>';
   }
 
   // ---------- navigation / rendering ----------
@@ -754,8 +763,11 @@
         } else { c.next = r.setting; c.cur = { reps: '', rir: '' }; }
         save(); render(); break;
       }
-      case 'retest': { const e = d.ex[i], hv = SS.heavyOk(e.name, d.mode); e.heavy = hv; e.cal = { tries: [], locked: false, skipped: false, next: hv ? SS.heavyStart(e.name, e.setting) : null, msg: '', cur: { reps: '', rir: '' } }; e.setting = null; save(); render(); break; }
+      case 'retest': { const e = d.ex[i], hv = SS.heavyOk(e.name, d.mode); e.heavy = hv; e.warmOn = (S.settings.warmups || 'tests') !== 'off' ? (hv || (S.settings.warmups === 'all' && SS.EXERCISES[e.name].kind === 'compound')) : false; e.wd = []; e.cal = { tries: [], locked: false, skipped: false, next: hv ? SS.heavyStart(e.name, e.setting) : null, msg: '', cur: { reps: '', rir: '' } }; e.setting = null; save(); render(); break; }
       case 'feel': { const sx = S.sessions[+el.dataset.si], ex = sx && sx.exercises[+el.dataset.ei]; if (!ex) break; const f = el.dataset.f; if (ex.feel === f) delete ex.feel; else ex.feel = f; save(); if (el.dataset.m && lastReview) reviewModal(lastReview.sess, lastReview.prs); else render(); break; }
+      case 'warmtoggle': { const e = d.ex[i]; e.warmOn = !e.warmOn; save(); render(); break; }
+      case 'addset': { const e = d.ex[i]; if (e.sets.length < 8) e.sets.push({ reps: '', rir: '' }); save(); render(); break; }
+      case 'rmset': { const e = d.ex[i]; if (e.sets.length > 1 && !e.sets[e.sets.length - 1].reps) e.sets.pop(); save(); render(); break; }
       case 'calskip': { const e = d.ex[i]; e.cal.skipped = true; e.setting = e.cal.next || SS.startGuess(e.name); save(); render(); break; }
       case 'photoview': photoView(+el.dataset.id); break;
       case 'photodel': photoDel(+el.dataset.id); break;
@@ -810,6 +822,7 @@
   });
   document.addEventListener('input', ev => {
     const t = ev.target, d = S.draft;
+    if (t.dataset && t.dataset.in === 'warm' && d) { const e = d.ex[+t.dataset.i]; e.wd = e.wd || []; e.wd[+t.dataset.k] = t.checked; save(); return; }
     if (t.id === 'pkQ' && pk) { pk.q = t.value; const l = $('#pkList'); if (l) l.innerHTML = pickerList(); }
     if (t.dataset && t.dataset.in === 'calreps' && d) { d.ex[+t.dataset.i].cal.cur.reps = t.value; save(); }
     if (t.dataset && t.dataset.in === 'reps' && d) { d.ex[+t.dataset.i].sets[+t.dataset.j].reps = t.value; save(); }
@@ -851,7 +864,7 @@
     }
     if (t.dataset && t.dataset.set) {
       const k = t.dataset.set, num = ['goalFirst', 'goalLong', 'target', 'minutes'].includes(k);
-      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes' || k === 'bg' || k === 'rigOrder' || k === 'heavy5') syncPriority(); save(); if (k === 'equipment' || k === 'minutes' || k === 'rigOrder') render();
+      S.settings[k] = num ? (+t.value || S.settings[k]) : t.value; if (k === 'equipment' || k === 'minutes' || k === 'bg' || k === 'rigOrder' || k === 'heavy5' || k === 'extraSet') syncPriority(); save(); if (k === 'equipment' || k === 'minutes' || k === 'rigOrder' || k === 'extraSet') render();
     }
   });
 

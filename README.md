@@ -92,3 +92,8 @@ The "Show animation" drawing is now a shaded figure with depth (far arm and leg 
 
 ## Earn a Send It day on work days (V8.34)
 On a weekday Days or Mids shift the day starts as Cruise. If your check-in shows 7+ hours of sleep and energy 4 or 5 (and soreness under 4), it upgrades to Send It. The usual brakes still apply (trained yesterday, weekly target, phase cap, knee).
+
+## Warm-up sets and extra sets (V8.35)
+- Settings, Warm-up sets: before Heavy 5 tests only (default), before every big lift, or off. Any lift also has "+ Warm-up sets" in the session. A ramp is 40/60/80% of the test weight (3 sets) or 50/75% (2 sets) for a normal lift. They are a checklist, never logged or counted.
+- "+ Add a set" and "Remove last set" on any lift in a session.
+- Settings, "One extra set on Send It days" adds a set to each lift (still trimmed to your workout time).
