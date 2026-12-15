@@ -89,3 +89,6 @@ The "Show animation" drawing is now a shaded figure with depth (far arm and leg 
 - Compound lifts with no history use a **Heavy 5** on Send It days: do as many clean reps as you can (aim for about 5). The app estimates your max from reps plus reps left and sets the working weight for the rep range. Any lift has a "Retest my weight" button in a session. Turn it off in Settings.
 - Isolation lifts progress in two-step jumps (10 lb per side on the rods) instead of one.
 - After a session, tap "Felt too easy" or "Too hard" on any lift (in the review or in Progress, History). The next prescription uses it in any mode, including Cruise.
+
+## Earn a Send It day on work days (V8.34)
+On a weekday Days or Mids shift the day starts as Cruise. If your check-in shows 7+ hours of sleep and energy 4 or 5 (and soreness under 4), it upgrades to Send It. The usual brakes still apply (trained yesterday, weekly target, phase cap, knee).

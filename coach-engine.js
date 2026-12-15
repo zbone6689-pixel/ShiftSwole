@@ -45,6 +45,11 @@ window.SS = window.SS || {};
     const base = SS.baseMode(date);
     let level = LEVELS.indexOf(base.mode);
     const reasons = [base.why];
+    // Workday upgrade: on a weekday Days or Mids shift, a rested check-in earns a Send It day.
+    const wt = SS.typeOf(date);
+    if (base.mode === 'HOLD' && (wt === 'D' || wt === 'M') && r.sleep != null && r.energy != null && r.sleep >= 7 && r.energy >= 4 && !(r.sore != null && r.sore >= 4)) {
+      level = LEVELS.indexOf('PUSH'); reasons.push('You slept ' + r.sleep + ' hours and have energy ' + r.energy + '/5. That earns a Send It day on a work day.');
+    }
     const dates = new Set(sessions.map(s => s.date));
     const key = n => SS.ymd(SS.addDays(date, n));
     let last7 = 0;
